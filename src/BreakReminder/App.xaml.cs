@@ -1,0 +1,289 @@
+using System.Media;
+using System.Windows;
+using Forms = System.Windows.Forms;
+using System.Windows.Threading;
+using BreakReminder.Models;
+using BreakReminder.Services;
+using BreakReminder.ViewModels;
+using BreakReminder.Views;
+
+namespace BreakReminder;
+
+public partial class App : System.Windows.Application
+{
+    private LoggingService? _log;
+    private SettingsService? _settingsService;
+    private RuntimeStateService? _runtimeStateService;
+    private SingleInstanceService? _singleInstance;
+    private WindowsActiveUserService? _activity;
+    private RoutineTimerService? _timer;
+    private MainViewModel? _mainViewModel;
+    private MainWindow? _mainWindow;
+    private SettingsWindow? _settingsWindow;
+    private BreakWindow? _breakWindow;
+    private BreakViewModel? _breakViewModel;
+    private CaptureProtectionService? _captureProtection;
+    private DisplayService? _display;
+    private TrayIconService? _tray;
+    private StartupService? _startup;
+    private GlobalHotkeyService? _hotkey;
+    private StatusWindow? _statusWindow;
+    private readonly List<ConfettiOverlayWindow> _confettiWindows = [];
+    private DispatcherTimer? _persistenceTimer;
+    private bool _exiting;
+    private bool _firstCloseNoticeShown;
+    private RoutinePhase _lastPhase = RoutinePhase.Stopped;
+    private RoutinePhase _lastPersistedPhase = RoutinePhase.Stopped;
+    private TimerStatus _lastPersistedStatus = TimerStatus.Stopped;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        _log = new LoggingService();
+        _singleInstance = new SingleInstanceService();
+        if (!_singleInstance.TryAcquire())
+        {
+            SingleInstanceService.SignalExisting();
+            Shutdown();
+            return;
+        }
+
+        _singleInstance.StartServer(() => Dispatcher.BeginInvoke(ShowMainWindow));
+        _settingsService = new SettingsService(_log);
+        var settings = _settingsService.Load();
+        _runtimeStateService = new RuntimeStateService(_log);
+        _activity = new WindowsActiveUserService();
+        _timer = new RoutineTimerService(settings, _activity, _log);
+        _captureProtection = new CaptureProtectionService(settings.CaptureProtectionEnabled || settings.PresentationPrivacyMode, _log);
+        _display = new DisplayService();
+        _startup = new StartupService(_log);
+        _mainViewModel = new MainViewModel(_timer, settings);
+        _mainViewModel.SettingsUpdated += SaveSettingsAndApply;
+        _mainViewModel.PrivacyModeChanged += OnPrivacyModeChanged;
+        _mainViewModel.StartupSettingChanged += OnStartupSettingChanged;
+
+        _mainWindow = new MainWindow(_mainViewModel, _captureProtection, OnMainWindowHidden, ShowSettingsWindow);
+        _settingsWindow = new SettingsWindow(_mainViewModel, _captureProtection);
+        _breakViewModel = new BreakViewModel(_timer);
+        _breakWindow = new BreakWindow(_breakViewModel, _captureProtection, _display);
+        _statusWindow = new StatusWindow(_captureProtection);
+        foreach (var screen in Forms.Screen.AllScreens)
+            _confettiWindows.Add(new ConfettiOverlayWindow(_captureProtection));
+
+        _tray = new TrayIconService(
+            ShowMainWindow,
+            () => RunOnUi(PauseResume),
+            () => RunOnUi(() => _timer.TakeBreakNow()),
+            () => RunOnUi(() => _timer.ResetCurrentPhase()),
+            () => RunOnUi(() => _timer.Restart()),
+            () => RunOnUi(() => _timer.Stop()),
+            () => RunOnUi(() => _mainViewModel.PresentationPrivacyMode = !_mainViewModel.PresentationPrivacyMode),
+            () => RunOnUi(() => _mainViewModel.StartWithWindows = !_mainViewModel.StartWithWindows),
+            () => RunOnUi(ExitApplication));
+
+        _timer.StateChanged += OnTimerStateChanged;
+        _timer.PhaseChanged += OnPhaseChanged;
+        _timer.MessageRaised += message => RunOnUi(() => ShowStatus(message));
+        _hotkey = new GlobalHotkeyService();
+
+        var launchHidden = e.Args.Contains("--startup", StringComparer.OrdinalIgnoreCase) || settings.PresentationPrivacyMode;
+
+        // Create the window handle before registering the hotkey and capture affinity.
+        _mainWindow.Show();
+        if (launchHidden) _mainWindow.Hide();
+        if (!_hotkey.Attach(_mainWindow)) _log.Warn("Global hotkey Ctrl+Alt+Shift+B could not be registered.");
+        _hotkey.HotkeyPressed += OnHotkeyPressed;
+
+        _persistenceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        _persistenceTimer.Tick += (_, _) => SaveRuntimeState();
+        _persistenceTimer.Start();
+
+        _tray.Update(_timer.Snapshot, settings.PresentationPrivacyMode, _startup.IsEnabled);
+        if (settings.PresentationPrivacyMode) _tray.Visible = false;
+
+        if (settings.ResumePreviousRoutine)
+        {
+            var previous = _runtimeStateService.Load();
+            if (previous is not null) _timer.Restore(previous);
+        }
+
+        if (!launchHidden) _mainWindow.ShowAndActivate();
+    }
+
+    private void OnTimerStateChanged(RoutineSnapshot snapshot)
+    {
+        RunOnUi(() =>
+        {
+            _tray?.Update(snapshot, _mainViewModel?.PresentationPrivacyMode ?? false, _startup?.IsEnabled ?? false);
+            if (snapshot.Phase != _lastPersistedPhase || snapshot.Status != _lastPersistedStatus)
+            {
+                _lastPersistedPhase = snapshot.Phase;
+                _lastPersistedStatus = snapshot.Status;
+                SaveRuntimeState();
+            }
+        });
+    }
+
+    private void OnPhaseChanged(RoutinePhase phase)
+    {
+        RunOnUi(() =>
+        {
+            var previousPhase = _lastPhase;
+            _lastPhase = phase;
+            if (phase is RoutinePhase.Break)
+            {
+                _breakWindow?.ShowBreak();
+                var settings = _mainViewModel?.GetSettings();
+                if (settings?.ReduceMotion is not true)
+                {
+                    for (var i = 0; i < _confettiWindows.Count && i < Forms.Screen.AllScreens.Length; i++)
+                        _confettiWindows[i].Play(Forms.Screen.AllScreens[i].Bounds);
+                }
+                if (settings?.SoundEnabled is true) SystemSounds.Exclamation.Play();
+            }
+            else if (phase is RoutinePhase.Work)
+            {
+                _breakWindow?.HideBreak();
+                foreach (var overlay in _confettiWindows) overlay.Stop();
+                if (previousPhase is RoutinePhase.Break && _timer?.Snapshot.Status is TimerStatus.Running)
+                    ShowStatus("Break complete. Work timer restarted.");
+            }
+            else
+            {
+                _breakWindow?.HideBreak();
+                foreach (var overlay in _confettiWindows) overlay.Stop();
+            }
+            SaveRuntimeState();
+        });
+    }
+
+    private void OnHotkeyPressed()
+    {
+        RunOnUi(() =>
+        {
+            if (!_mainViewModel!.PresentationPrivacyMode)
+            {
+                _mainViewModel.PresentationPrivacyMode = true;
+                return;
+            }
+
+            if (!_mainWindow!.IsVisible)
+            {
+                ShowMainWindow();
+                ShowStatus("Presentation Privacy Mode is active.");
+            }
+            else
+            {
+                _mainViewModel.PresentationPrivacyMode = false;
+                ShowMainWindow();
+            }
+        });
+    }
+
+    private void OnPrivacyModeChanged()
+    {
+        var enabled = _mainViewModel!.PresentationPrivacyMode;
+        _captureProtection!.SetEnabled(enabled || _mainViewModel.CaptureProtectionEnabled);
+        _tray!.Visible = !enabled;
+        SaveSettingsAndApply();
+        ShowStatus(enabled ? "Presentation Privacy Mode enabled." : "Presentation Privacy Mode disabled.");
+    }
+
+    private void OnStartupSettingChanged()
+    {
+        _startup!.SetEnabled(_mainViewModel!.StartWithWindows);
+        SaveSettingsAndApply();
+    }
+
+    private void SaveSettingsAndApply()
+    {
+        var settings = _mainViewModel!.GetSettings();
+        _timer!.UpdateSettings(settings);
+        _settingsService!.Save(settings);
+        _captureProtection!.SetEnabled(settings.CaptureProtectionEnabled || settings.PresentationPrivacyMode);
+        _tray?.Update(_timer.Snapshot, settings.PresentationPrivacyMode, _startup!.IsEnabled);
+    }
+
+    private void PauseResume()
+    {
+        if (_timer!.Snapshot.Status is TimerStatus.Paused) _timer.Resume();
+        else _timer.Pause();
+    }
+
+    private void ShowMainWindow()
+    {
+        RunOnUi(() => _mainWindow?.ShowAndActivate());
+    }
+
+    private void OnMainWindowHidden()
+    {
+        _settingsWindow?.Hide();
+        if (_firstCloseNoticeShown) return;
+        _firstCloseNoticeShown = true;
+        ShowStatus("Break Reminder is still running in the notification area.");
+    }
+
+    private void ShowSettingsWindow()
+    {
+        RunOnUi(() =>
+        {
+            if (_settingsWindow is null) return;
+
+            if (_mainWindow is not null && _settingsWindow.Owner is null)
+            {
+                _settingsWindow.Owner = _mainWindow;
+            }
+
+            _settingsWindow.ShowAndActivate();
+        });
+    }
+
+    private void ShowStatus(string message)
+    {
+        _statusWindow?.ShowMessage(message);
+        if (_tray?.Visible is true) _tray.ShowMessage("Break Reminder", message);
+    }
+
+    private void SaveRuntimeState()
+    {
+        if (_runtimeStateService is not null && _timer is not null)
+        {
+            try { _runtimeStateService.Save(_timer.ExportState()); }
+            catch (Exception ex) { _log?.Error("Unable to save runtime state", ex); }
+        }
+    }
+
+    private void ExitApplication()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        SaveRuntimeState();
+        _persistenceTimer?.Stop();
+        _timer?.Stop();
+        foreach (var overlay in _confettiWindows) overlay.Stop();
+        _breakWindow?.Close();
+        _statusWindow?.Close();
+        _settingsWindow?.CloseForExit();
+        _mainWindow?.CloseForExit();
+        _tray?.Dispose();
+        _hotkey?.Dispose();
+        _breakViewModel?.Dispose();
+        _mainViewModel?.Dispose();
+        _timer?.Dispose();
+        _activity?.Dispose();
+        _singleInstance?.Dispose();
+        Shutdown();
+    }
+
+    private void RunOnUi(Action action)
+    {
+        if (Dispatcher.CheckAccess()) action();
+        else Dispatcher.BeginInvoke(action);
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        if (!_exiting && _timer is not null) SaveRuntimeState();
+        base.OnExit(e);
+    }
+}

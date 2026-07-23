@@ -1,0 +1,60 @@
+<Window x:Class="BreakReminder.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings"
+        Width="360" Height="430"
+        WindowStyle="None"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        AllowsTransparency="True"
+        Background="Transparent">
+    <Border Background="{DynamicResource WindowBackgroundBrush}" CornerRadius="16" Padding="18" BorderBrush="#DCE6EA" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="42" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+
+            <Grid Grid.Row="0" PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Content="&#xD7;" FontSize="22" Width="30" Height="30" Padding="0" Margin="0" Background="Transparent" BorderThickness="0" Click="CloseButton_Click" ToolTip="Close settings" />
+            </Grid>
+
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,4,0">
+                <StackPanel>
+                    <TextBlock Text="Timing" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,4,0,6" />
+                    <CheckBox Content="Active use only" IsChecked="{Binding CountActiveUse}" Margin="0,0,0,6" ToolTip="Counts work only while you are using the computer. It pauses after the idle limit." ToolTipService.ShowDuration="60000" />
+                    <Grid Margin="0,0,0,12" ToolTip="Minutes without keyboard or mouse input before active-use timing pauses." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="54" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="Idle after" VerticalAlignment="Center" IsEnabled="{Binding CountActiveUse}" />
+                        <TextBox Grid.Column="1" Text="{Binding IdleThresholdMinutes}" IsEnabled="{Binding CountActiveUse}" Height="28" HorizontalContentAlignment="Center" />
+                        <TextBlock Grid.Column="2" Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
+                    </Grid>
+
+                    <TextBlock Text="Startup" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Content="Start with Windows" ToolTip="Launches quietly in the notification area when Windows signs in." ToolTipService.ShowDuration="60000" IsChecked="{Binding StartWithWindows}" />
+                        <CheckBox Grid.Column="2" Content="Resume previous" ToolTip="Restores the saved phase and remaining time after the app restarts." ToolTipService.ShowDuration="60000" IsChecked="{Binding ResumePreviousRoutine}" />
+                    </Grid>
+
+                    <TextBlock Text="Notifications" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
+                    <Grid Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Content="Sound" ToolTip="Plays a short sound when a break begins." ToolTipService.ShowDuration="60000" IsChecked="{Binding SoundEnabled}" />
+                        <CheckBox Grid.Column="2" Content="Reduce motion" ToolTip="Disables confetti and uses a simple fade for break notifications." ToolTipService.ShowDuration="60000" IsChecked="{Binding ReduceMotion}" />
+                    </Grid>
+
+                    <TextBlock Text="Privacy" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                        <CheckBox Grid.Column="0" Content="Hide in captures" ToolTip="Excludes Break Reminder windows from supported screen captures." ToolTipService.ShowDuration="60000" IsChecked="{Binding CaptureProtectionEnabled}" />
+                        <CheckBox Grid.Column="2" Content="Privacy mode" ToolTip="Hides the tray icon while the timer continues. Press Ctrl+Alt+Shift+B to restore access." ToolTipService.ShowDuration="60000" IsChecked="{Binding PresentationPrivacyMode}" />
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Border>
+</Window>

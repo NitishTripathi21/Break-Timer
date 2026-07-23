@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+         xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10">
+  <Identity Name="BreakReminder" Publisher="CN=Break Reminder" Version="1.0.0.0" />
+  <Properties>
+    <DisplayName>Break Reminder</DisplayName>
+    <PublisherDisplayName>Break Reminder</PublisherDisplayName>
+    <Description>Windows work and break reminder</Description>
+    <Logo>Assets\Logo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-us" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26200.0" />
+  </Dependencies>
+  <Applications>
+    <Application Id="App" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements AppListEntry="none" DisplayName="Break Reminder" Description="Windows work and break reminder" BackgroundColor="#09B8B1" Square150x150Logo="Assets\Logo.png" Square44x44Logo="Assets\Logo.png" />
+      <Extensions>
+        <desktop:Extension Category="windows.startupTask" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop:StartupTask TaskId="BreakReminderStartup" Enabled="false" DisplayName="Break Reminder" />
+        </desktop:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+</Package>

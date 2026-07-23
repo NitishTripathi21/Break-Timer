@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="src\BreakReminder\BreakReminder.csproj" />
+  <Project Path="tests\BreakReminder.Tests\BreakReminder.Tests.csproj" />
+</Solution>

@@ -1,0 +1,24 @@
+namespace BreakReminder.Models;
+
+public sealed class AppSettings
+{
+    public int WorkMinutes { get; set; } = 30;
+    public int BreakMinutes { get; set; } = 5;
+    public WorkTimingMode TimingMode { get; set; } = WorkTimingMode.ActiveUse;
+    public int IdleThresholdMinutes { get; set; } = 3;
+    public bool StartWithWindows { get; set; }
+    public bool ResumePreviousRoutine { get; set; } = true;
+    public bool SoundEnabled { get; set; } = true;
+    public bool ReduceMotion { get; set; }
+    public bool CaptureProtectionEnabled { get; set; } = true;
+    public bool PresentationPrivacyMode { get; set; }
+
+    public AppSettings Clone() => (AppSettings)MemberwiseClone();
+
+    public void Normalize()
+    {
+        WorkMinutes = Math.Clamp(WorkMinutes, 1, 480);
+        BreakMinutes = Math.Clamp(BreakMinutes, 1, 120);
+        IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 60);
+    }
+}
