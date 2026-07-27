@@ -262,8 +262,12 @@ public sealed class RoutineTimerService : IDisposable
 
     private bool ShouldCountLocked()
     {
-        if (_activity.IsSessionLocked || _activity.IsSuspended) return false;
+        // A locked workstation is still running, so the routine countdown must
+        // continue. Suspend/hibernate remains excluded because elapsed wall
+        // time during sleep is not work time.
+        if (_activity.IsSuspended) return false;
         if (_phase is RoutinePhase.Break) return true;
+        if (_activity.IsSessionLocked) return true;
         return _settings.TimingMode is WorkTimingMode.Continuous ||
                _activity.IsUserActive(TimeSpan.FromMinutes(_settings.IdleThresholdMinutes));
     }

@@ -81,7 +81,7 @@ public sealed class RoutineTimerServiceTests
     }
 
     [TestMethod]
-    public void LockedSessionPreservesRemainingTime()
+    public void LockedSessionContinuesCountingDown()
     {
         var clock = new FakeClock();
         var activity = new FakeActivity { Active = true };
@@ -95,6 +95,27 @@ public sealed class RoutineTimerServiceTests
         clock.Advance(TimeSpan.FromMinutes(15));
         timer.Tick();
 
+        Assert.AreEqual(RoutinePhase.Break, timer.Snapshot.Phase);
+        Assert.AreEqual(TimeSpan.FromMinutes(2), timer.Snapshot.Remaining);
+        Assert.IsTrue(timer.Snapshot.Remaining < remaining);
+    }
+
+    [TestMethod]
+    public void SuspendedSessionPreservesRemainingTime()
+    {
+        var clock = new FakeClock();
+        var activity = new FakeActivity { Active = true };
+        using var timer = CreateTimer(clock, activity);
+
+        timer.Start();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        timer.Tick();
+        activity.Suspended = true;
+        var remaining = timer.Snapshot.Remaining;
+        clock.Advance(TimeSpan.FromMinutes(15));
+        timer.Tick();
+
+        Assert.AreEqual(RoutinePhase.Work, timer.Snapshot.Phase);
         Assert.AreEqual(remaining, timer.Snapshot.Remaining);
     }
 

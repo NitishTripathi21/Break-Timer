@@ -25,7 +25,7 @@
             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,4,0">
                 <StackPanel>
                     <TextBlock Text="Timing" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,4,0,6" />
-                    <CheckBox Content="Active use only" IsChecked="{Binding CountActiveUse}" Margin="0,0,0,6" ToolTip="Counts work only while you are using the computer. It pauses after the idle limit." ToolTipService.ShowDuration="60000" />
+                    <CheckBox Content="Active use only" IsChecked="{Binding CountActiveUse}" Margin="0,0,0,6" ToolTip="Counts work while you are using the computer and continues while Windows is locked. It pauses after the idle limit or during sleep." ToolTipService.ShowDuration="60000" />
                     <Grid Margin="0,0,0,12" ToolTip="Minutes without keyboard or mouse input before active-use timing pauses." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="54" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
                         <TextBlock Text="Idle after" VerticalAlignment="Center" IsEnabled="{Binding CountActiveUse}" />
