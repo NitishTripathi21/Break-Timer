@@ -28,12 +28,20 @@ public partial class MainWindow : Window
 
     public void ShowAndActivate()
     {
+        var appearing = !IsVisible;
         Show();
         WindowState = WindowState.Normal;
         Activate();
         Topmost = true;
         Topmost = false;
         Focus();
+
+        // Only animate an actual appearance. Re-activating a window already on
+        // screen should not make it flicker.
+        if (appearing)
+        {
+            WindowEntrance.Play(this, RootScale, (DataContext as MainViewModel)?.ReduceMotion is true);
+        }
     }
 
     public void CloseForExit()

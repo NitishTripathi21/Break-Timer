@@ -20,7 +20,8 @@ public partial class SettingsWindow : Window
 
     public void ShowAndActivate()
     {
-        if (!IsVisible)
+        var appearing = !IsVisible;
+        if (appearing)
         {
             PositionNextToOwner();
             Show();
@@ -31,6 +32,11 @@ public partial class SettingsWindow : Window
         Topmost = true;
         Topmost = false;
         Focus();
+
+        if (appearing)
+        {
+            WindowEntrance.Play(this, RootScale, (DataContext as MainViewModel)?.ReduceMotion is true);
+        }
     }
 
     public void CloseForExit()

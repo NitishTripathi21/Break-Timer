@@ -50,6 +50,10 @@ public sealed class WindowLoadTests
                     new ConfettiOverlayWindow(capture)
                 };
 
+                RenderProof(windows[0], 392, 536, "main");
+                RenderProof(windows[1], 392, 642, "settings");
+                RenderProof(windows[2], 376, 292, "break");
+
                 foreach (var window in windows) window.Close();
             }
             catch (Exception exception)
@@ -69,6 +73,34 @@ public sealed class WindowLoadTests
         thread.Join();
 
         Assert.IsNull(failure, $"A window failed to load: {failure}");
+    }
+
+    /// <summary>
+    /// Renders a window to a PNG so the layout can be inspected without a
+    /// screen. Screen capture cannot be trusted for these windows: they are
+    /// layered, so PrintWindow returns black and CopyFromScreen picks up
+    /// whatever happens to be in front. Off by default; set
+    /// BREAKREMINDER_RENDER_DIR to a folder to collect the images.
+    /// </summary>
+    private static void RenderProof(Window window, int width, int height, string name)
+    {
+        var directory = Environment.GetEnvironmentVariable("BREAKREMINDER_RENDER_DIR");
+        if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
+        if (window.Content is not FrameworkElement root) return;
+        var size = new Size(width, height);
+        root.Measure(size);
+        root.Arrange(new Rect(size));
+        root.UpdateLayout();
+
+        var target = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width * 2, height * 2, 192, 192, System.Windows.Media.PixelFormats.Pbgra32);
+        target.Render(root);
+
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(target));
+        var path = Path.Combine(directory, $"render-{name}.png");
+        using var stream = File.Create(path);
+        encoder.Save(stream);
     }
 
     private sealed class StubUser : IActiveUserService

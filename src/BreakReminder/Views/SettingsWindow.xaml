@@ -2,59 +2,137 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings"
-        Width="360" Height="462"
+        Width="392" Height="642"
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
         WindowStartupLocation="Manual"
         AllowsTransparency="True"
-        Background="Transparent">
-    <Border Background="{DynamicResource WindowBackgroundBrush}" CornerRadius="16" Padding="18" BorderBrush="#DCE6EA" BorderThickness="1">
+        Background="Transparent"
+        UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Ideal">
+
+    <Border x:Name="Root" Style="{StaticResource GlassPanel}" Margin="16" Padding="20,14,20,18"
+            RenderTransformOrigin="0.5,0.5">
+        <Border.RenderTransform>
+            <ScaleTransform x:Name="RootScale" />
+        </Border.RenderTransform>
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="42" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0" PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
-                <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
-                <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <Button Grid.Column="1" Content="&#xD7;" FontSize="22" Width="30" Height="30" Padding="0" Margin="0" Background="Transparent" BorderThickness="0" Click="CloseButton_Click" ToolTip="Close settings" />
+            <Grid Grid.Row="0" Height="32" Margin="0,0,0,14"
+                  PreviewMouseLeftButtonDown="Header_MouseLeftButtonDown" Background="Transparent">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Settings" FontFamily="{StaticResource DisplayFont}" FontSize="19"
+                           FontWeight="SemiBold" VerticalAlignment="Center" />
+                <Button Grid.Column="1" Style="{StaticResource IconButton}" Click="CloseButton_Click"
+                        ToolTip="Close settings" ToolTipService.ShowDuration="60000">
+                    <TextBlock Text="&#xE711;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="14"
+                               Foreground="{Binding RelativeSource={RelativeSource AncestorType=Button}, Path=Foreground}" />
+                </Button>
             </Grid>
 
-            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,4,0">
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                          Padding="0,0,6,0">
                 <StackPanel>
-                    <TextBlock Text="Timing" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,4,0,6" />
-                    <CheckBox Content="Active use only" IsChecked="{Binding CountActiveUse}" Margin="0,0,0,6" ToolTip="Counts work while you are using the computer and continues while Windows is locked. It pauses after the idle limit or during sleep." ToolTipService.ShowDuration="60000" />
-                    <Grid Margin="0,0,0,12" ToolTip="Minutes without keyboard or mouse input before active-use timing pauses." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="54" /><ColumnDefinition Width="30" /></Grid.ColumnDefinitions>
-                        <TextBlock Text="Idle after" VerticalAlignment="Center" IsEnabled="{Binding CountActiveUse}" />
-                        <TextBox Grid.Column="1" Text="{Binding IdleThresholdMinutes}" IsEnabled="{Binding CountActiveUse}" Height="28" HorizontalContentAlignment="Center" />
-                        <TextBlock Grid.Column="2" Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
-                    </Grid>
 
-                    <TextBlock Text="Startup" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0" Content="Start with Windows" ToolTip="Launches quietly in the notification area when Windows signs in." ToolTipService.ShowDuration="60000" IsChecked="{Binding StartWithWindows}" />
-                        <CheckBox Grid.Column="2" Content="Resume previous" ToolTip="Restores the saved phase and remaining time after the app restarts." ToolTipService.ShowDuration="60000" IsChecked="{Binding ResumePreviousRoutine}" />
-                    </Grid>
+                    <TextBlock Text="TIMING" Style="{StaticResource SectionHeader}" />
+                    <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Height="46"
+                                  ToolTip="Counts work only while you are using the computer, and keeps counting while Windows is locked. Turn this off to count plain wall-clock time instead."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Active use only" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding CountActiveUse}" />
+                            </Grid>
+                            <Rectangle Style="{StaticResource Separator}" />
+                            <Grid Height="46"
+                                  ToolTip="Minutes without keyboard or mouse input before active-use timing pauses the countdown."
+                                  ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" Background="Transparent">
+                                <TextBlock Text="Idle after" Style="{StaticResource RowLabel}"
+                                           IsEnabled="{Binding CountActiveUse}" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                    <TextBox Style="{StaticResource GlassField}" Width="48" Height="30" MaxLength="2"
+                                             Text="{Binding IdleThresholdMinutes}" IsEnabled="{Binding CountActiveUse}" />
+                                    <TextBlock Text="min" FontSize="11.5" VerticalAlignment="Center" Margin="6,0,0,0"
+                                               Foreground="{StaticResource TextTertiaryBrush}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
-                    <TextBlock Text="Notifications" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
-                    <Grid Margin="0,0,0,12">
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
-                        <CheckBox Grid.Row="0" Grid.Column="0" Content="Sound" ToolTip="Plays a short sound when a break begins." ToolTipService.ShowDuration="60000" IsChecked="{Binding SoundEnabled}" />
-                        <CheckBox Grid.Row="0" Grid.Column="2" Content="Reduce motion" ToolTip="Disables confetti and uses a simple fade for break notifications." ToolTipService.ShowDuration="60000" IsChecked="{Binding ReduceMotion}" />
-                        <CheckBox Grid.Row="1" Grid.Column="0" Margin="0,6,0,0" Content="Confetti" ToolTip="Throws confetti across every screen when a break starts. Reduce motion turns this off regardless." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" IsChecked="{Binding ConfettiEnabled}" IsEnabled="{Binding ReduceMotion, Converter={StaticResource InverseBooleanConverter}}" />
-                    </Grid>
+                    <TextBlock Text="STARTUP" Style="{StaticResource SectionHeader}" />
+                    <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Height="46"
+                                  ToolTip="Launches quietly into the notification area when you sign in to Windows."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Start with Windows" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding StartWithWindows}" />
+                            </Grid>
+                            <Rectangle Style="{StaticResource Separator}" />
+                            <Grid Height="46"
+                                  ToolTip="Picks the routine back up where it left off after the app restarts. A break that already ran out while the app was closed counts as taken."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Resume previous routine" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding ResumePreviousRoutine}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
 
-                    <TextBlock Text="Privacy" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
-                    <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0" Content="Hide in captures" ToolTip="Excludes Break Reminder windows from supported screen captures." ToolTipService.ShowDuration="60000" IsChecked="{Binding CaptureProtectionEnabled}" />
-                        <CheckBox Grid.Column="2" Content="Privacy mode" ToolTip="Hides the tray icon while the timer continues. Press Ctrl+Alt+Shift+B to restore access." ToolTipService.ShowDuration="60000" IsChecked="{Binding PresentationPrivacyMode}" />
-                    </Grid>
+                    <TextBlock Text="NOTIFICATIONS" Style="{StaticResource SectionHeader}" />
+                    <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,18">
+                        <StackPanel>
+                            <Grid Height="46"
+                                  ToolTip="Plays a short chime when a break begins."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Sound" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding SoundEnabled}" />
+                            </Grid>
+                            <Rectangle Style="{StaticResource Separator}" />
+                            <Grid Height="46"
+                                  ToolTip="Throws confetti across every screen when a break starts. Reduce motion switches this off regardless."
+                                  ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" Background="Transparent">
+                                <TextBlock Text="Confetti" Style="{StaticResource RowLabel}"
+                                           IsEnabled="{Binding ReduceMotion, Converter={StaticResource InverseBooleanConverter}}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding ConfettiEnabled}"
+                                          IsEnabled="{Binding ReduceMotion, Converter={StaticResource InverseBooleanConverter}}" />
+                            </Grid>
+                            <Rectangle Style="{StaticResource Separator}" />
+                            <Grid Height="46"
+                                  ToolTip="Turns off confetti and keeps window animations to a plain fade."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Reduce motion" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding ReduceMotion}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <TextBlock Text="PRIVACY" Style="{StaticResource SectionHeader}" />
+                    <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,4">
+                        <StackPanel>
+                            <Grid Height="46"
+                                  ToolTip="Keeps Break Reminder's windows out of screen shares and screenshots, so a timer never appears mid-presentation. Turn this off if you need to capture the app itself."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Hide in captures" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding CaptureProtectionEnabled}" />
+                            </Grid>
+                            <Rectangle Style="{StaticResource Separator}" />
+                            <Grid Height="46"
+                                  ToolTip="Hides the tray icon as well, while the routine keeps running underneath. Press Ctrl+Alt+Shift+B to bring it back."
+                                  ToolTipService.ShowDuration="60000" Background="Transparent">
+                                <TextBlock Text="Presentation privacy mode" Style="{StaticResource RowLabel}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding PresentationPrivacyMode}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
                 </StackPanel>
             </ScrollViewer>
         </Grid>
