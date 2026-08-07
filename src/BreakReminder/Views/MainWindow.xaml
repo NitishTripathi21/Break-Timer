@@ -53,28 +53,28 @@
 
                     <Grid Grid.Row="0" Margin="0,0,0,10">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <Button Grid.Column="0" Content="{Binding IsPaused, Converter={StaticResource BooleanToPauseTextConverter}}" Command="{Binding PauseCommand}" Height="34" Margin="0" />
-                        <Button Grid.Column="2" Content="Reset" Command="{Binding ResetCommand}" Height="34" Margin="0" />
+                        <Button Grid.Column="0" Content="{Binding IsPaused, Converter={StaticResource BooleanToPauseTextConverter}}" Command="{Binding PauseCommand}" Height="34" Margin="0" ToolTip="Holds the countdown where it is, keeping the time left in the current phase. Press again to carry on." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" />
+                        <Button Grid.Column="2" Content="Reset" Command="{Binding ResetCommand}" Height="34" Margin="0" ToolTip="Starts the current phase over from its full length. The work and break lengths are left alone." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" />
                     </Grid>
 
                     <Grid Grid.Row="1">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <Border Grid.Column="0" Background="#F0F6F7" CornerRadius="10" Padding="10,7">
+                        <Border Grid.Column="0" Background="#F0F6F7" CornerRadius="10" Padding="10,7" ToolTip="How long each work stretch lasts, from 1 to 480 minutes. Only editable while the routine is stopped." ToolTipService.ShowDuration="60000">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <TextBlock Text="Work" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <TextBox Text="{Binding WorkMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" />
+                                    <TextBox Text="{Binding WorkMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" ToolTip="How long each work stretch lasts, from 1 to 480 minutes. Only editable while the routine is stopped." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" />
                                     <TextBlock Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
                                 </StackPanel>
                             </Grid>
                         </Border>
-                        <Border Grid.Column="2" Background="#F0F6F7" CornerRadius="10" Padding="10,7">
+                        <Border Grid.Column="2" Background="#F0F6F7" CornerRadius="10" Padding="10,7" ToolTip="How long each break lasts, from 1 to 120 minutes. Only editable while the routine is stopped." ToolTipService.ShowDuration="60000">
                             <Grid>
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <TextBlock Text="Break" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <TextBox Text="{Binding BreakMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" />
+                                    <TextBox Text="{Binding BreakMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" ToolTip="How long each break lasts, from 1 to 120 minutes. Only editable while the routine is stopped." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" />
                                     <TextBlock Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
                                 </StackPanel>
                             </Grid>
@@ -84,8 +84,8 @@
             </Grid>
 
             <Grid Grid.Row="2">
-                <Button Content="Start" Command="{Binding StartCommand}" Visibility="{Binding IsStopped, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{DynamicResource PrimaryBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Height="40" Margin="0" />
-                <Button Content="Stop" Command="{Binding StopCommand}" Visibility="{Binding IsStopped, Converter={StaticResource InverseBooleanToVisibilityConverter}}" Background="#D9534F" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Height="40" Margin="0" />
+                <Button Content="Start" Command="{Binding StartCommand}" Visibility="{Binding IsStopped, Converter={StaticResource BooleanToVisibilityConverter}}" Background="{DynamicResource PrimaryBrush}" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Height="40" Margin="0" ToolTip="Begins the routine using the work and break lengths above, then alternates between them until you stop it." ToolTipService.ShowDuration="60000" />
+                <Button Content="Stop" Command="{Binding StopCommand}" Visibility="{Binding IsStopped, Converter={StaticResource InverseBooleanToVisibilityConverter}}" Background="#D9534F" Foreground="White" FontWeight="SemiBold" BorderThickness="0" Height="40" Margin="0" ToolTip="Ends the routine and clears the countdown. The work and break lengths become editable again." ToolTipService.ShowDuration="60000" />
             </Grid>
         </Grid>
     </Border>

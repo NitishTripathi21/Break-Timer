@@ -23,7 +23,7 @@
                 <TextBlock Text="{Binding StatusText}" FontSize="15" Foreground="{DynamicResource MutedTextBrush}" HorizontalAlignment="Center" />
                 <TextBlock Text="Stand up, stretch or look away from the screen briefly." FontSize="15" TextWrapping="Wrap" TextAlignment="Center" Margin="0,12,0,0" />
             </StackPanel>
-            <Button Grid.Row="3" Content="Ignore this break" Command="{Binding IgnoreCommand}" HorizontalAlignment="Center" Width="180" Background="{DynamicResource AccentBrush}" BorderThickness="0" FontWeight="SemiBold" />
+            <Button Grid.Row="3" Content="Ignore this break" Command="{Binding IgnoreCommand}" HorizontalAlignment="Center" Width="180" Background="{DynamicResource AccentBrush}" BorderThickness="0" FontWeight="SemiBold" ToolTip="Skips the rest of this break and starts a fresh work stretch straight away." ToolTipService.ShowDuration="60000" />
         </Grid>
     </Border>
 </Window>
