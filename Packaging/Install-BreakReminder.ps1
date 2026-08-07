@@ -1,3 +1,7 @@
+# The Microsoft Store installs EXE apps unattended, so the install must be able
+# to finish with no window of its own and without launching the app afterwards.
+param([switch]$Silent)
+
 $ErrorActionPreference = 'Stop'
 
 $installRoot = Join-Path $env:LOCALAPPDATA 'Programs\BreakReminder'
@@ -30,6 +34,8 @@ New-ItemProperty -Path $uninstallKey -Name InstallLocation -Value $installRoot -
 New-ItemProperty -Path $uninstallKey -Name DisplayIcon -Value $exe -PropertyType String -Force | Out-Null
 $uninstallCommand = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$(Join-Path $installRoot 'Uninstall-BreakReminder.ps1')`""
 New-ItemProperty -Path $uninstallKey -Name UninstallString -Value $uninstallCommand -PropertyType String -Force | Out-Null
+
+if ($Silent) { return }
 
 Start-Process -FilePath $exe -WorkingDirectory $installRoot
 Add-Type -AssemblyName PresentationFramework

@@ -14,9 +14,15 @@ internal static class Program
         ("Uninstall-BreakReminder.ps1", "Uninstall-BreakReminder.ps1")
     ];
 
+    // The Store runs this unattended. /silent (or /S, /quiet) has to install
+    // without a window of its own, without launching the app, and without any
+    // error dialog, reporting failure through the exit code instead.
+    private static readonly string[] SilentSwitches = ["/silent", "-silent", "/s", "-s", "/quiet", "-quiet"];
+
     [STAThread]
-    private static int Main()
+    private static int Main(string[] args)
     {
+        var silent = args.Any(a => SilentSwitches.Contains(a, StringComparer.OrdinalIgnoreCase));
         var stagingDirectory = Path.Combine(
             Path.GetTempPath(),
             $"BreakReminderSetup-{Guid.NewGuid():N}");
@@ -27,7 +33,7 @@ internal static class Program
             ExtractEmbeddedFiles(stagingDirectory);
 
             var installScript = Path.Combine(stagingDirectory, "Install-BreakReminder.ps1");
-            using var installer = Process.Start(new ProcessStartInfo
+            var startInfo = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
                 WorkingDirectory = stagingDirectory,
@@ -42,7 +48,13 @@ internal static class Program
                     "-File",
                     installScript
                 }
-            });
+            };
+
+            // Added only when needed: an empty argument would reach PowerShell
+            // as a positional parameter.
+            if (silent) startInfo.ArgumentList.Add("-Silent");
+
+            using var installer = Process.Start(startInfo);
 
             if (installer is null)
             {
@@ -59,11 +71,15 @@ internal static class Program
         }
         catch (Exception exception)
         {
-            MessageBox.Show(
-                $"Break Reminder could not be installed.\n\n{exception.Message}",
-                "Break Reminder Setup",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Error);
+            if (!silent)
+            {
+                MessageBox.Show(
+                    $"Break Reminder could not be installed.\n\n{exception.Message}",
+                    "Break Reminder Setup",
+                    MessageBoxButtons.OK,
+                    MessageBoxIcon.Error);
+            }
+
             return 1;
         }
         finally
