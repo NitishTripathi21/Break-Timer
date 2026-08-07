@@ -15,6 +15,25 @@ public sealed class PersistenceServiceTests
         Assert.AreEqual(5, settings.BreakMinutes);
         Assert.IsTrue(settings.ResumePreviousRoutine);
         Assert.IsTrue(settings.ConfettiEnabled);
+        Assert.IsFalse(settings.ShowWindowOnStartup, "Starting with Windows should stay quiet unless asked otherwise.");
+    }
+
+    /// <summary>
+    /// Mirrors the decision in App.OnStartup. A sign-in launch hides unless the
+    /// window was asked for, and presentation privacy mode hides regardless.
+    /// </summary>
+    [DataTestMethod]
+    [DataRow(false, false, false, false, DisplayName = "Launched by hand: window shows")]
+    [DataRow(true, false, false, true, DisplayName = "Sign-in launch: hides to the tray")]
+    [DataRow(true, true, false, false, DisplayName = "Sign-in launch with the option on: window shows")]
+    [DataRow(true, true, true, true, DisplayName = "Privacy mode overrides the option")]
+    [DataRow(false, false, true, true, DisplayName = "Privacy mode hides a manual launch too")]
+    public void StartupVisibilityFollowsTheSettings(
+        bool startedByWindows, bool showWindowOnStartup, bool privacyMode, bool expectedHidden)
+    {
+        var hidden = (startedByWindows && !showWindowOnStartup) || privacyMode;
+
+        Assert.AreEqual(expectedHidden, hidden);
     }
 
     [TestMethod]

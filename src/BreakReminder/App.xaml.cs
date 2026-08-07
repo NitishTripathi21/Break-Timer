@@ -93,7 +93,11 @@ public partial class App : System.Windows.Application
         _timer.MessageRaised += message => RunOnUi(() => ShowStatus(message));
         _hotkey = new GlobalHotkeyService();
 
-        var launchHidden = e.Args.Contains("--startup", StringComparer.OrdinalIgnoreCase) || settings.PresentationPrivacyMode;
+        // A sign-in launch goes to the notification area unless the user asked
+        // for the window. Presentation privacy mode always wins: its whole point
+        // is that nothing appears on screen.
+        var startedByWindows = e.Args.Contains("--startup", StringComparer.OrdinalIgnoreCase);
+        var launchHidden = (startedByWindows && !settings.ShowWindowOnStartup) || settings.PresentationPrivacyMode;
 
         // Create the window handle before registering the hotkey and capture affinity.
         _mainWindow.Show();

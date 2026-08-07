@@ -7,6 +7,12 @@ public sealed class AppSettings
     public WorkTimingMode TimingMode { get; set; } = WorkTimingMode.ActiveUse;
     public int IdleThresholdMinutes { get; set; } = 3;
     public bool StartWithWindows { get; set; }
+
+    /// <summary>
+    /// Whether starting with Windows opens the window or slips quietly into the
+    /// notification area. Off keeps the original behaviour.
+    /// </summary>
+    public bool ShowWindowOnStartup { get; set; }
     public bool ResumePreviousRoutine { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
     public bool ConfettiEnabled { get; set; } = true;

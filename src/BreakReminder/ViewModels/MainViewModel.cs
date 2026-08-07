@@ -135,6 +135,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public bool ShowWindowOnStartup
+    {
+        get => _settings.ShowWindowOnStartup;
+        set => SetModelSetting(() => _settings.ShowWindowOnStartup, value, v => _settings.ShowWindowOnStartup = v);
+    }
+
     public bool ResumePreviousRoutine
     {
         get => _settings.ResumePreviousRoutine;
