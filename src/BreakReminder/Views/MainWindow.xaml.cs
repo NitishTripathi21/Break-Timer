@@ -46,6 +46,18 @@ public partial class MainWindow : Window
 
     private void SettingsButton_Click(object sender, RoutedEventArgs e) => _onSettings();
 
+    // The minute boxes accept partial input while being typed. Editing ends on
+    // focus loss or Enter, which is where the value snaps to its allowed range.
+    private void MinutesBox_LostFocus(object sender, RoutedEventArgs e) =>
+        (DataContext as MainViewModel)?.CommitMinuteEdits();
+
+    private void MinutesBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is not Key.Enter) return;
+        (DataContext as MainViewModel)?.CommitMinuteEdits();
+        e.Handled = true;
+    }
+
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (FindAncestor<System.Windows.Controls.Button>(e.OriginalSource as DependencyObject) is not null) return;

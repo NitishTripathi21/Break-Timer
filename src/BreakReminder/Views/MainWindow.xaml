@@ -64,7 +64,7 @@
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <TextBlock Text="Work" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <TextBox Text="{Binding WorkMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" />
+                                    <TextBox Text="{Binding WorkMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" />
                                     <TextBlock Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
                                 </StackPanel>
                             </Grid>
@@ -74,7 +74,7 @@
                                 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
                                 <TextBlock Text="Break" FontSize="12" Foreground="{DynamicResource MutedTextBrush}" />
                                 <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Center">
-                                    <TextBox Text="{Binding BreakMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" />
+                                    <TextBox Text="{Binding BreakMinutesText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsStopped}" Width="48" Height="28" HorizontalContentAlignment="Center" MaxLength="3" LostFocus="MinutesBox_LostFocus" KeyDown="MinutesBox_KeyDown" />
                                     <TextBlock Text="min" FontSize="12" VerticalAlignment="Center" Margin="5,0,0,0" Foreground="{DynamicResource MutedTextBrush}" />
                                 </StackPanel>
                             </Grid>

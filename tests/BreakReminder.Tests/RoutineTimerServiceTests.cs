@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using BreakReminder.Models;
 using BreakReminder.Services;
 
@@ -138,9 +139,101 @@ public sealed class RoutineTimerServiceTests
         Assert.AreEqual(TimeSpan.FromMinutes(4), restored.Snapshot.Remaining);
     }
 
+    [TestMethod]
+    public void RestoreExpiresABreakThatEndedWhileTheAppWasClosed()
+    {
+        var clock = new FakeClock();
+        var activity = new FakeActivity { Active = true };
+        using var original = CreateTimer(clock, activity);
+        original.Start();
+        clock.Advance(TimeSpan.FromMinutes(5));
+        original.Tick();
+        var saved = original.ExportState();
+        Assert.AreEqual(RoutinePhase.Break, saved.Phase);
+
+        clock.Advance(TimeSpan.FromMinutes(30));
+
+        using var restored = CreateTimer(clock, activity);
+        restored.Restore(saved);
+
+        Assert.AreEqual(RoutinePhase.Work, restored.Snapshot.Phase);
+        Assert.AreEqual(TimeSpan.FromMinutes(5), restored.Snapshot.Remaining);
+    }
+
+    [TestMethod]
+    public void RestoreKeepsABreakThatIsStillRunning()
+    {
+        var clock = new FakeClock();
+        var activity = new FakeActivity { Active = true };
+        using var original = CreateTimer(clock, activity);
+        original.Start();
+        clock.Advance(TimeSpan.FromMinutes(5));
+        original.Tick();
+        var saved = original.ExportState();
+
+        clock.Advance(TimeSpan.FromSeconds(20));
+
+        using var restored = CreateTimer(clock, activity);
+        restored.Restore(saved);
+
+        Assert.AreEqual(RoutinePhase.Break, restored.Snapshot.Phase);
+        Assert.AreEqual(TimeSpan.FromMinutes(2), restored.Snapshot.Remaining);
+    }
+
+    [TestMethod]
+    public void RestoreDoesNotChargeWorkTimeForTimeTheAppWasClosed()
+    {
+        var clock = new FakeClock();
+        var activity = new FakeActivity { Active = true };
+        using var original = CreateTimer(clock, activity);
+        original.Start();
+        clock.Advance(TimeSpan.FromMinutes(1));
+        original.Tick();
+        var saved = original.ExportState();
+
+        clock.Advance(TimeSpan.FromHours(3));
+
+        using var restored = CreateTimer(clock, activity);
+        restored.Restore(saved);
+
+        Assert.AreEqual(RoutinePhase.Work, restored.Snapshot.Phase);
+        Assert.AreEqual(TimeSpan.FromMinutes(4), restored.Snapshot.Remaining);
+    }
+
+    [TestMethod]
+    public void DisposedTimerIgnoresFurtherCommands()
+    {
+        var clock = new FakeClock();
+        var activity = new FakeActivity { Active = true };
+        var timer = CreateTimer(clock, activity);
+        timer.Start();
+        timer.Pause();
+        timer.Dispose();
+
+        timer.Resume();
+        timer.ResetCurrentPhase();
+        timer.TakeBreakNow();
+        timer.IgnoreBreak();
+        timer.Stop();
+        timer.Tick();
+
+        Assert.AreEqual(TimerStatus.Paused, timer.Snapshot.Status);
+        Assert.AreEqual(RoutinePhase.Work, timer.Snapshot.Phase);
+    }
+
+    [TestMethod]
+    public void OnlyLockAndUnlockChangeTheLockState()
+    {
+        Assert.IsTrue(WindowsActiveUserService.MapLockState(SessionSwitchReason.SessionLock));
+        Assert.IsFalse(WindowsActiveUserService.MapLockState(SessionSwitchReason.SessionUnlock));
+        Assert.IsNull(WindowsActiveUserService.MapLockState(SessionSwitchReason.RemoteDisconnect));
+        Assert.IsNull(WindowsActiveUserService.MapLockState(SessionSwitchReason.RemoteConnect));
+        Assert.IsNull(WindowsActiveUserService.MapLockState(SessionSwitchReason.ConsoleConnect));
+    }
+
     private static RoutineTimerService CreateTimer(FakeClock clock, FakeActivity activity)
     {
-        var root = Path.Combine(Path.GetTempPath(), "BreakReminderTests", Guid.NewGuid().ToString("N"));
+        var root = TestPaths.CreateScratchDirectory();
         var settings = new AppSettings { WorkMinutes = 5, BreakMinutes = 2 };
         return new RoutineTimerService(settings, activity, new LoggingService(root), clock, false);
     }

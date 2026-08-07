@@ -12,6 +12,7 @@ public sealed class TrayIconService : IDisposable
     private readonly Icon _breakIcon;
     private readonly Icon _pausedIcon;
     private readonly Action _open;
+    private readonly Action _openSettings;
     private readonly Action _pauseResume;
     private readonly Action _takeBreak;
     private readonly Action _reset;
@@ -33,6 +34,7 @@ public sealed class TrayIconService : IDisposable
 
     public TrayIconService(
         Action open,
+        Action openSettings,
         Action pauseResume,
         Action takeBreak,
         Action reset,
@@ -43,6 +45,7 @@ public sealed class TrayIconService : IDisposable
         Action exit)
     {
         _open = open;
+        _openSettings = openSettings;
         _pauseResume = pauseResume;
         _takeBreak = takeBreak;
         _reset = reset;
@@ -103,10 +106,8 @@ public sealed class TrayIconService : IDisposable
         if (_startupItem is not null) _startupItem.Checked = startupEnabled;
     }
 
-    public void ShowMessage(string title, string message)
-    {
-        if (_notifyIcon.Visible) _notifyIcon.ShowBalloonTip(2500, title, message, ToolTipIcon.Info);
-    }
+    // Messages go through StatusWindow only. A balloon tip here would duplicate
+    // every message as a second Windows notification.
 
     private void BuildMenu()
     {
@@ -122,7 +123,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(new ToolStripSeparator());
         _privacyItem = AddMenuItem(menu, "Presentation Privacy Mode", _togglePrivacy);
         _startupItem = AddMenuItem(menu, "Start with Windows", _toggleStartup);
-        AddMenuItem(menu, "Settings", _open);
+        AddMenuItem(menu, "Settings", _openSettings);
         menu.Items.Add(new ToolStripSeparator());
         _stopItem = AddMenuItem(menu, "Stop Routine", _stop);
         AddMenuItem(menu, "Exit", _exit);

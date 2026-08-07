@@ -8,6 +8,7 @@ public sealed class SettingsService
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private readonly string _path;
     private readonly LoggingService _log;
+    private string? _lastWritten;
 
     public SettingsService(LoggingService log, string? root = null)
     {
@@ -26,6 +27,7 @@ public sealed class SettingsService
             if (!File.Exists(_path)) return new AppSettings();
             var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(_path)) ?? new AppSettings();
             settings.Normalize();
+            _lastWritten = JsonSerializer.Serialize(settings, JsonOptions);
             return settings;
         }
         catch (Exception ex)
@@ -38,7 +40,14 @@ public sealed class SettingsService
     public void Save(AppSettings settings)
     {
         settings.Normalize();
-        AtomicWrite(_path, JsonSerializer.Serialize(settings, JsonOptions));
+        var content = JsonSerializer.Serialize(settings, JsonOptions);
+
+        // Every checkbox and every keystroke in the minute boxes raises a save.
+        // Skipping unchanged content keeps that off the disk.
+        if (content == _lastWritten) return;
+
+        AtomicWrite(_path, content);
+        _lastWritten = content;
     }
 
     private void AtomicWrite(string destination, string content)

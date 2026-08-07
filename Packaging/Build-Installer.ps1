@@ -12,6 +12,13 @@ $target = Join-Path $output 'BreakReminderSetup.exe'
 $installerProject = Join-Path $PSScriptRoot 'Installer\BreakReminderInstaller.csproj'
 
 Remove-Item -LiteralPath $publishForInstaller -Recurse -Force -ErrorAction SilentlyContinue
+
+# The publish below runs with --no-restore, so the assets file has to carry the
+# win-x64 target already. A plain dotnet build or test writes one without it,
+# which fails the publish with NETSDK1047.
+dotnet restore (Join-Path $root 'src\BreakReminder\BreakReminder.csproj') --runtime win-x64 --nologo
+if ($LASTEXITCODE -ne 0) { throw 'Application restore failed.' }
+
 dotnet publish (Join-Path $root 'src\BreakReminder\BreakReminder.csproj') --configuration $Configuration --runtime win-x64 --self-contained true --output $publishForInstaller --no-restore
 if ($LASTEXITCODE -ne 0) { throw 'dotnet publish failed.' }
 

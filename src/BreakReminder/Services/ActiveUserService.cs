@@ -40,10 +40,24 @@ public sealed class WindowsActiveUserService : IActiveUserService
         return idleMilliseconds <= idleThreshold.TotalMilliseconds;
     }
 
+    /// <summary>
+    /// Maps a session switch to the lock state it implies, or null when it
+    /// implies nothing. Only lock and unlock describe the lock state: remote
+    /// connect/disconnect and console switches happen just as readily while the
+    /// session stays locked, so treating them as an unlock reports the user as
+    /// present when they are not.
+    /// </summary>
+    public static bool? MapLockState(SessionSwitchReason reason) => reason switch
+    {
+        SessionSwitchReason.SessionLock => true,
+        SessionSwitchReason.SessionUnlock => false,
+        _ => null
+    };
+
     private void OnSessionSwitch(object? sender, SessionSwitchEventArgs e)
     {
-        _isSessionLocked = e.Reason is SessionSwitchReason.SessionLock;
-        if (e.Reason is SessionSwitchReason.SessionUnlock) _isSessionLocked = false;
+        if (MapLockState(e.Reason) is not { } locked) return;
+        _isSessionLocked = locked;
         AvailabilityChanged?.Invoke();
     }
 

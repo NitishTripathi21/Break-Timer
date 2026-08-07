@@ -87,8 +87,23 @@ public sealed class RoutineTimerService : IDisposable
             {
                 _phase = state.Phase;
                 _status = state.Status is TimerStatus.Paused ? TimerStatus.Paused : TimerStatus.Running;
+
+                // Clamp against the current settings, not the saved ones, so that
+                // shortening a phase while the app was closed takes effect now.
                 var maximum = TimeSpan.FromMinutes(_phase is RoutinePhase.Work ? _settings.WorkMinutes : _settings.BreakMinutes);
                 _remaining = TimeSpan.FromSeconds(Math.Clamp(state.RemainingSeconds, 0, maximum.TotalSeconds));
+
+                // Time spent with the app closed is not work time, so a work phase
+                // resumes untouched. A break is different: if it would have ended
+                // while the app was closed, the user was already away from it, so
+                // the break counts as taken and a fresh work phase starts.
+                if (_phase is RoutinePhase.Break && ElapsedSinceLocked(state.SavedAtUtc) >= _remaining)
+                {
+                    _phase = RoutinePhase.Work;
+                    _status = TimerStatus.Running;
+                    _remaining = TimeSpan.FromMinutes(_settings.WorkMinutes);
+                }
+
                 if (_status is TimerStatus.Running)
                 {
                     StartDeadlineLocked(_remaining);
@@ -106,7 +121,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
-            if (_status is not TimerStatus.Running) return;
+            if (_disposed || _status is not TimerStatus.Running) return;
             var now = _clock.UtcNow;
             _remaining = RemainingLocked(now);
             _status = TimerStatus.Paused;
@@ -120,7 +135,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
-            if (_status is not TimerStatus.Paused) return;
+            if (_disposed || _status is not TimerStatus.Paused) return;
             _status = TimerStatus.Running;
             StartDeadlineLocked(_remaining);
             StartLoopLocked();
@@ -134,7 +149,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
-            if (_phase is RoutinePhase.Stopped) return;
+            if (_disposed || _phase is RoutinePhase.Stopped) return;
             _remaining = DurationForPhaseLocked();
             if (_status is TimerStatus.Running) StartDeadlineLocked(_remaining);
             snapshot = CreateSnapshotLocked(_clock.UtcNow);
@@ -147,6 +162,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
+            if (_disposed) return;
             _phase = RoutinePhase.Stopped;
             _status = TimerStatus.Stopped;
             _remaining = TimeSpan.Zero;
@@ -167,7 +183,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
-            if (_phase is not RoutinePhase.Work || _status is TimerStatus.Stopped) return;
+            if (_disposed || _phase is not RoutinePhase.Work || _status is TimerStatus.Stopped) return;
             _phase = RoutinePhase.Break;
             _status = TimerStatus.Running;
             StartDeadlineLocked(TimeSpan.FromMinutes(_settings.BreakMinutes));
@@ -183,7 +199,7 @@ public sealed class RoutineTimerService : IDisposable
         RoutineSnapshot snapshot;
         lock (_gate)
         {
-            if (_phase is not RoutinePhase.Break || _status is TimerStatus.Stopped) return;
+            if (_disposed || _phase is not RoutinePhase.Break || _status is TimerStatus.Stopped) return;
             _phase = RoutinePhase.Work;
             _status = TimerStatus.Running;
             StartDeadlineLocked(TimeSpan.FromMinutes(_settings.WorkMinutes));
@@ -270,6 +286,12 @@ public sealed class RoutineTimerService : IDisposable
         if (_activity.IsSessionLocked) return true;
         return _settings.TimingMode is WorkTimingMode.Continuous ||
                _activity.IsUserActive(TimeSpan.FromMinutes(_settings.IdleThresholdMinutes));
+    }
+
+    private TimeSpan ElapsedSinceLocked(DateTimeOffset savedAtUtc)
+    {
+        var elapsed = _clock.UtcNow - savedAtUtc;
+        return elapsed < TimeSpan.Zero ? TimeSpan.Zero : elapsed;
     }
 
     private void StartDeadlineLocked(TimeSpan duration)

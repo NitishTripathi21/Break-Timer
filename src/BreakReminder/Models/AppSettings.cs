@@ -9,6 +9,7 @@ public sealed class AppSettings
     public bool StartWithWindows { get; set; }
     public bool ResumePreviousRoutine { get; set; } = true;
     public bool SoundEnabled { get; set; } = true;
+    public bool ConfettiEnabled { get; set; } = true;
     public bool ReduceMotion { get; set; }
     public bool CaptureProtectionEnabled { get; set; } = true;
     public bool PresentationPrivacyMode { get; set; }

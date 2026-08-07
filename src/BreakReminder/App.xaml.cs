@@ -40,6 +40,12 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         _log = new LoggingService();
+
+        // A tray app is expected to survive the day. An unhandled exception on
+        // the dispatcher would otherwise take the routine down silently.
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+
         _singleInstance = new SingleInstanceService();
         if (!_singleInstance.TryAcquire())
         {
@@ -66,12 +72,13 @@ public partial class App : System.Windows.Application
         _settingsWindow = new SettingsWindow(_mainViewModel, _captureProtection);
         _breakViewModel = new BreakViewModel(_timer);
         _breakWindow = new BreakWindow(_breakViewModel, _captureProtection, _display);
-        _statusWindow = new StatusWindow(_captureProtection);
+        _statusWindow = new StatusWindow(_captureProtection, _display);
         foreach (var screen in Forms.Screen.AllScreens)
             _confettiWindows.Add(new ConfettiOverlayWindow(_captureProtection));
 
         _tray = new TrayIconService(
             ShowMainWindow,
+            ShowSettingsFromTray,
             () => RunOnUi(PauseResume),
             () => RunOnUi(() => _timer.TakeBreakNow()),
             () => RunOnUi(() => _timer.ResetCurrentPhase()),
@@ -134,7 +141,7 @@ public partial class App : System.Windows.Application
             {
                 _breakWindow?.ShowBreak();
                 var settings = _mainViewModel?.GetSettings();
-                if (settings?.ReduceMotion is not true)
+                if (settings?.ConfettiEnabled is true && settings.ReduceMotion is not true)
                 {
                     for (var i = 0; i < _confettiWindows.Count && i < Forms.Screen.AllScreens.Length; i++)
                         _confettiWindows[i].Play(Forms.Screen.AllScreens[i].Bounds);
@@ -199,9 +206,25 @@ public partial class App : System.Windows.Application
     {
         var settings = _mainViewModel!.GetSettings();
         _timer!.UpdateSettings(settings);
-        _settingsService!.Save(settings);
+
+        // Applying the settings must not depend on the write succeeding: another
+        // process holding settings.json is no reason to drop the user's change.
+        try { _settingsService!.Save(settings); }
+        catch (Exception ex) { _log?.Error("Unable to save settings", ex); }
+
         _captureProtection!.SetEnabled(settings.CaptureProtectionEnabled || settings.PresentationPrivacyMode);
         _tray?.Update(_timer.Snapshot, settings.PresentationPrivacyMode, _startup!.IsEnabled);
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        _log?.Error("Unhandled UI exception", e.Exception);
+        e.Handled = true;
+    }
+
+    private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        _log?.Error("Unhandled background exception", e.ExceptionObject as Exception);
     }
 
     private void PauseResume()
@@ -223,6 +246,17 @@ public partial class App : System.Windows.Application
         ShowStatus("Break Reminder is still running in the notification area.");
     }
 
+    // The settings window positions itself beside the main window, so the tray
+    // entry brings that one up first rather than leaving settings floating alone.
+    private void ShowSettingsFromTray()
+    {
+        RunOnUi(() =>
+        {
+            ShowMainWindow();
+            ShowSettingsWindow();
+        });
+    }
+
     private void ShowSettingsWindow()
     {
         RunOnUi(() =>
@@ -238,10 +272,12 @@ public partial class App : System.Windows.Application
         });
     }
 
+    // One notification only, and it is ours: the in-app card fades itself out,
+    // where a Windows balloon would linger in the Action Center. It is placed in
+    // the notification corner so it still reads as coming from the tray icon.
     private void ShowStatus(string message)
     {
-        _statusWindow?.ShowMessage(message);
-        if (_tray?.Visible is true) _tray.ShowMessage("Break Reminder", message);
+        _statusWindow?.ShowMessage(message, _breakWindow);
     }
 
     private void SaveRuntimeState()

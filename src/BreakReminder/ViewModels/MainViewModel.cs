@@ -17,6 +17,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private RoutineSnapshot _snapshot;
     private string _workMinutesText;
     private string _breakMinutesText;
+    private bool _committingText;
     private bool _disposed;
 
     public MainViewModel(RoutineTimerService timer, AppSettings settings)
@@ -58,16 +59,42 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public bool IsWorking => _snapshot.Phase is RoutinePhase.Work;
     public bool IsBreak => _snapshot.Phase is RoutinePhase.Break;
 
+    // The minute boxes update on every keystroke, so a half-typed value has to be
+    // left alone. Only a value that parses is pushed to the model; the text is
+    // rewritten to the normalized value on commit (focus loss or Start), never
+    // mid-edit, otherwise clearing the box to retype refills it instantly.
     public string WorkMinutesText
     {
         get => _workMinutesText;
-        set { if (SetProperty(ref _workMinutesText, value)) SettingsUpdated?.Invoke(); }
+        set
+        {
+            if (!SetProperty(ref _workMinutesText, value) || _committingText) return;
+            if (!TryParseMinutes(value, 1, 480, out var minutes)) return;
+            _settings.WorkMinutes = minutes;
+            SettingsUpdated?.Invoke();
+        }
     }
 
     public string BreakMinutesText
     {
         get => _breakMinutesText;
-        set { if (SetProperty(ref _breakMinutesText, value)) SettingsUpdated?.Invoke(); }
+        set
+        {
+            if (!SetProperty(ref _breakMinutesText, value) || _committingText) return;
+            if (!TryParseMinutes(value, 1, 120, out var minutes)) return;
+            _settings.BreakMinutes = minutes;
+            SettingsUpdated?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Snaps both minute boxes back to the value actually in effect. Call this
+    /// when editing ends, so an empty or out-of-range entry resolves visibly.
+    /// </summary>
+    public void CommitMinuteEdits()
+    {
+        ApplyTextSettings();
+        SettingsUpdated?.Invoke();
     }
 
     public bool CountActiveUse
@@ -120,10 +147,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set => SetModelSetting(() => _settings.SoundEnabled, value, v => _settings.SoundEnabled = v);
     }
 
+    public bool ConfettiEnabled
+    {
+        get => _settings.ConfettiEnabled;
+        set => SetModelSetting(() => _settings.ConfettiEnabled, value, v => _settings.ConfettiEnabled = v);
+    }
+
     public bool ReduceMotion
     {
         get => _settings.ReduceMotion;
-        set => SetModelSetting(() => _settings.ReduceMotion, value, v => _settings.ReduceMotion = v);
+        set
+        {
+            if (_settings.ReduceMotion == value) return;
+            _settings.ReduceMotion = value;
+            OnPropertyChanged();
+            // Reduce motion suppresses confetti too, so the confetti checkbox
+            // has to redraw as disabled.
+            OnPropertyChanged(nameof(ConfettiEnabled));
+            SettingsUpdated?.Invoke();
+        }
     }
 
     public bool CaptureProtectionEnabled
@@ -145,9 +187,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    // Does not touch the minute box text: this runs on every SettingsUpdated,
+    // which includes mid-edit keystrokes. CommitMinuteEdits owns the rewrite.
     public AppSettings GetSettings()
     {
-        ApplyTextSettings();
+        _settings.Normalize();
         return _settings.Clone();
     }
 
@@ -170,8 +214,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (int.TryParse(WorkMinutesText, out var work)) _settings.WorkMinutes = work;
         if (int.TryParse(BreakMinutesText, out var rest)) _settings.BreakMinutes = rest;
         _settings.Normalize();
-        WorkMinutesText = _settings.WorkMinutes.ToString();
-        BreakMinutesText = _settings.BreakMinutes.ToString();
+
+        // Writing the text back re-enters the setters; the flag keeps them from
+        // raising a second round of SettingsUpdated for a value already applied.
+        _committingText = true;
+        try
+        {
+            WorkMinutesText = _settings.WorkMinutes.ToString();
+            BreakMinutesText = _settings.BreakMinutes.ToString();
+        }
+        finally
+        {
+            _committingText = false;
+        }
+    }
+
+    private static bool TryParseMinutes(string text, int minimum, int maximum, out int minutes)
+    {
+        minutes = 0;
+        if (!int.TryParse(text, out var parsed) || parsed < minimum) return false;
+        minutes = Math.Clamp(parsed, minimum, maximum);
+        return true;
     }
 
     private void SetModelSetting(Func<bool> get, bool value, Action<bool> set)

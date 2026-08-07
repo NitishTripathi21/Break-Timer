@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Settings"
-        Width="360" Height="430"
+        Width="360" Height="462"
         WindowStyle="None"
         ResizeMode="NoResize"
         ShowInTaskbar="False"
@@ -43,8 +43,10 @@
                     <TextBlock Text="Notifications" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
                     <Grid Margin="0,0,0,12">
                         <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="8" /><ColumnDefinition /></Grid.ColumnDefinitions>
-                        <CheckBox Grid.Column="0" Content="Sound" ToolTip="Plays a short sound when a break begins." ToolTipService.ShowDuration="60000" IsChecked="{Binding SoundEnabled}" />
-                        <CheckBox Grid.Column="2" Content="Reduce motion" ToolTip="Disables confetti and uses a simple fade for break notifications." ToolTipService.ShowDuration="60000" IsChecked="{Binding ReduceMotion}" />
+                        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                        <CheckBox Grid.Row="0" Grid.Column="0" Content="Sound" ToolTip="Plays a short sound when a break begins." ToolTipService.ShowDuration="60000" IsChecked="{Binding SoundEnabled}" />
+                        <CheckBox Grid.Row="0" Grid.Column="2" Content="Reduce motion" ToolTip="Disables confetti and uses a simple fade for break notifications." ToolTipService.ShowDuration="60000" IsChecked="{Binding ReduceMotion}" />
+                        <CheckBox Grid.Row="1" Grid.Column="0" Margin="0,6,0,0" Content="Confetti" ToolTip="Throws confetti across every screen when a break starts. Reduce motion turns this off regardless." ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" IsChecked="{Binding ConfettiEnabled}" IsEnabled="{Binding ReduceMotion, Converter={StaticResource InverseBooleanConverter}}" />
                     </Grid>
 
                     <TextBlock Text="Privacy" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource PrimaryDarkBrush}" Margin="0,0,0,6" />
