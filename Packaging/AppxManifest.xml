@@ -16,7 +16,9 @@
 
   <Properties>
     <DisplayName>Break Reminder</DisplayName>
-    <PublisherDisplayName>Break Reminder</PublisherDisplayName>
+    <!-- Must equal the publisher display name on the developer account exactly,
+         or the upload is rejected. -->
+    <PublisherDisplayName>Nitsys</PublisherDisplayName>
     <Description>Alternates configurable work and break periods from the notification area.</Description>
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>

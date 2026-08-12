@@ -24,6 +24,7 @@ param(
     [string]$IdentityName,
     [string]$Publisher,
     [string]$PublisherDisplayName,
+    [string]$AppDisplayName,
     [string]$PackageVersion = '1.0.0.0',
     [string]$CertificateThumbprint,
     [string]$SignCertificate,
@@ -143,11 +144,22 @@ New-TileAssets -Source $sourceLogo -Destination (Join-Path $stage 'Assets')
 if ($IdentityName) { $manifest.Package.Identity.Name = $IdentityName }
 if ($Publisher) { $manifest.Package.Identity.Publisher = $Publisher }
 if ($PublisherDisplayName) { $manifest.Package.Properties.PublisherDisplayName = $PublisherDisplayName }
+if ($AppDisplayName) {
+    # Has to match a name reserved for the product, in both places it appears.
+    $manifest.Package.Properties.DisplayName = $AppDisplayName
+    $manifest.Package.Applications.Application.VisualElements.DisplayName = $AppDisplayName
+}
 $manifest.Package.Identity.Version = $PackageVersion
 $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
 
-if (-not $IdentityName -or -not $Publisher) {
-    Write-Warning 'Built with placeholder identity. Partner Center will reject this package; pass -IdentityName and -Publisher from Product identity for a submission.'
+# Partner Center reports these one at a time, so all three are checked here
+# rather than letting an upload fail, get fixed, and fail again on the next one.
+$missing = @()
+if (-not $IdentityName) { $missing += "Identity/Name (currently '$($manifest.Package.Identity.Name)')" }
+if (-not $Publisher) { $missing += "Identity/Publisher (currently '$($manifest.Package.Identity.Publisher)')" }
+if ($missing) {
+    Write-Warning "Placeholder identity in this package; Partner Center will reject it:`n  $($missing -join "`n  ")"
+    Write-Warning 'Take the real values from Partner Center, Product identity, and pass -IdentityName and -Publisher.'
 }
 
 & $makeAppx pack /d $stage /p $package /o
