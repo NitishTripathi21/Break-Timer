@@ -145,9 +145,10 @@ if ($IdentityName) { $manifest.Package.Identity.Name = $IdentityName }
 if ($Publisher) { $manifest.Package.Identity.Publisher = $Publisher }
 if ($PublisherDisplayName) { $manifest.Package.Properties.PublisherDisplayName = $PublisherDisplayName }
 if ($AppDisplayName) {
-    # Has to match a name reserved for the product, in both places it appears.
+    # Has to match a name reserved for the product, in every place it appears.
     $manifest.Package.Properties.DisplayName = $AppDisplayName
     $manifest.Package.Applications.Application.VisualElements.DisplayName = $AppDisplayName
+    $manifest.Package.Applications.Application.VisualElements.DefaultTile.ShortName = $AppDisplayName
 }
 $manifest.Package.Identity.Version = $PackageVersion
 $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
