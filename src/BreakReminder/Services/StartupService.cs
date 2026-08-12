@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using BreakReminder.Interop;
 
 namespace BreakReminder.Services;
 
@@ -10,10 +11,19 @@ public sealed class StartupService
 
     public StartupService(LoggingService log) => _log = log;
 
+    /// <summary>
+    /// False when running from an MSIX package. Windows redirects registry
+    /// writes there, so writing the Run key would appear to succeed and then do
+    /// nothing at sign-in. A packaged build declares a startupTask in its
+    /// manifest instead, which the user turns on from Settings, Apps, Startup.
+    /// </summary>
+    public bool IsSupported { get; } = !AppModel.IsPackaged();
+
     public bool IsEnabled
     {
         get
         {
+            if (!IsSupported) return false;
             using var key = Registry.CurrentUser.OpenSubKey(RunKey);
             return key?.GetValue(ValueName) is not null;
         }
@@ -21,6 +31,12 @@ public sealed class StartupService
 
     public void SetEnabled(bool enabled)
     {
+        if (!IsSupported)
+        {
+            _log.Info("Startup is managed by Windows for a packaged build; the Run key was not written.");
+            return;
+        }
+
         try
         {
             using var key = Registry.CurrentUser.CreateSubKey(RunKey);

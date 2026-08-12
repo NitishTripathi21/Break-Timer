@@ -18,6 +18,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _workMinutesText;
     private string _breakMinutesText;
     private bool _committingText;
+    private bool _canControlStartup = true;
     private bool _disposed;
 
     public MainViewModel(RoutineTimerService timer, AppSettings settings)
@@ -122,6 +123,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         set { _settings.IdleThresholdMinutes = Math.Clamp(value, 1, 60); OnPropertyChanged(); SettingsUpdated?.Invoke(); }
     }
 
+    /// <summary>
+    /// False when Windows owns the startup entry, which it does for a packaged
+    /// build. The switches are shown disabled rather than hidden, so the option
+    /// does not simply vanish with no explanation.
+    /// </summary>
+    public bool CanControlStartup
+    {
+        get => _canControlStartup;
+        set
+        {
+            if (!SetProperty(ref _canControlStartup, value)) return;
+            OnPropertyChanged(nameof(StartupHint));
+            OnPropertyChanged(nameof(CanChooseStartupWindow));
+        }
+    }
+
+    /// <summary>
+    /// Whether opening the window at sign-in can be chosen: only when startup
+    /// is ours to control and the routine actually starts with Windows.
+    /// </summary>
+    public bool CanChooseStartupWindow => CanControlStartup && StartWithWindows;
+
+    public string StartupHint => CanControlStartup
+        ? "Launches quietly into the notification area when you sign in to Windows."
+        : "Managed by Windows for this install. Turn it on under Settings, Apps, Startup.";
+
     public bool StartWithWindows
     {
         get => _settings.StartWithWindows;
@@ -130,6 +157,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_settings.StartWithWindows == value) return;
             _settings.StartWithWindows = value;
             OnPropertyChanged();
+            OnPropertyChanged(nameof(CanChooseStartupWindow));
             SettingsUpdated?.Invoke();
             StartupSettingChanged?.Invoke();
         }

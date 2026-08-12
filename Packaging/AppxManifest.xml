@@ -1,24 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Identity Name, Publisher and PublisherDisplayName below are placeholders. The
+  Store assigns the real values, shown in Partner Center under Product identity,
+  and the package is rejected unless they match exactly. package.ps1 patches
+  them in at build time from its parameters, so this file is never edited for a
+  submission.
+-->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
-         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10">
-  <Identity Name="BreakReminder" Publisher="CN=Break Reminder" Version="1.0.0.0" />
+         xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+         xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+         IgnorableNamespaces="uap rescap desktop">
+
+  <Identity Name="BreakReminder" Publisher="CN=Break Reminder" Version="1.0.0.0" ProcessorArchitecture="x64" />
+
   <Properties>
     <DisplayName>Break Reminder</DisplayName>
     <PublisherDisplayName>Break Reminder</PublisherDisplayName>
-    <Description>Windows work and break reminder</Description>
-    <Logo>Assets\Logo.png</Logo>
+    <Description>Alternates configurable work and break periods from the notification area.</Description>
+    <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
+
   <Resources>
     <Resource Language="en-us" />
   </Resources>
+
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26200.0" />
   </Dependencies>
+
+  <Capabilities>
+    <!-- A packaged desktop app needs this and nothing else: the app makes no
+         network connections and touches no user libraries. -->
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
   <Applications>
-    <Application Id="App" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements AppListEntry="none" DisplayName="Break Reminder" Description="Windows work and break reminder" BackgroundColor="#09B8B1" Square150x150Logo="Assets\Logo.png" Square44x44Logo="Assets\Logo.png" />
+    <Application Id="BreakReminder" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
+      <!--
+        The app lives in the notification area, but it still has to be
+        launchable from Start: hiding it with AppListEntry="none" leaves a user
+        who closes it to the tray no way back, and certification treats an app
+        with no entry point as a failure.
+      -->
+      <uap:VisualElements
+          DisplayName="Break Reminder"
+          Description="Alternates configurable work and break periods from the notification area."
+          BackgroundColor="transparent"
+          Square150x150Logo="Assets\Square150x150Logo.png"
+          Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile
+            Square310x310Logo="Assets\Square310x310Logo.png"
+            Wide310x150Logo="Assets\Wide310x150Logo.png"
+            ShortName="Break Reminder">
+          <uap:ShowNameOnTiles>
+            <uap:ShowOn Tile="square150x150Logo" />
+          </uap:ShowNameOnTiles>
+        </uap:DefaultTile>
+      </uap:VisualElements>
+
       <Extensions>
+        <!--
+          The registry Run key does not survive packaging, so start-with-Windows
+          has to be declared here. It ships disabled; the user turns it on from
+          the app, or from Settings > Apps > Startup.
+        -->
         <desktop:Extension Category="windows.startupTask" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
           <desktop:StartupTask TaskId="BreakReminderStartup" Enabled="false" DisplayName="Break Reminder" />
         </desktop:Extension>

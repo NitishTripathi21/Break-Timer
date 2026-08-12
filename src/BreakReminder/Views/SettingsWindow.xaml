@@ -71,19 +71,21 @@
                     <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,18">
                         <StackPanel>
                             <Grid Height="46"
-                                  ToolTip="Launches quietly into the notification area when you sign in to Windows."
-                                  ToolTipService.ShowDuration="60000" Background="Transparent">
-                                <TextBlock Text="Start with Windows" Style="{StaticResource RowLabel}" />
-                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding StartWithWindows}" />
+                                  ToolTip="{Binding StartupHint}"
+                                  ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" Background="Transparent">
+                                <TextBlock Text="Start with Windows" Style="{StaticResource RowLabel}"
+                                           IsEnabled="{Binding CanControlStartup}" />
+                                <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding StartWithWindows}"
+                                          IsEnabled="{Binding CanControlStartup}" />
                             </Grid>
                             <Rectangle Style="{StaticResource Separator}" />
                             <Grid Height="46"
                                   ToolTip="Opens the Break Reminder window when Windows signs in. Leave this off and it starts quietly in the notification area instead."
                                   ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" Background="Transparent">
                                 <TextBlock Text="Open window on startup" Style="{StaticResource RowLabel}"
-                                           IsEnabled="{Binding StartWithWindows}" />
+                                           IsEnabled="{Binding CanChooseStartupWindow}" />
                                 <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding ShowWindowOnStartup}"
-                                          IsEnabled="{Binding StartWithWindows}" />
+                                          IsEnabled="{Binding CanChooseStartupWindow}" />
                             </Grid>
                             <Rectangle Style="{StaticResource Separator}" />
                             <Grid Height="46"

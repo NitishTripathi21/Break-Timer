@@ -82,6 +82,30 @@ public sealed class MainViewModelTests
         CollectionAssert.Contains(changed, nameof(MainViewModel.ConfettiEnabled));
     }
 
+    [TestMethod]
+    public void OpeningTheWindowAtStartupNeedsStartupItselfToBeOn()
+    {
+        using var scope = CreateViewModel();
+        scope.ViewModel.CanControlStartup = true;
+
+        Assert.IsFalse(scope.ViewModel.CanChooseStartupWindow, "Nothing to open if the app never starts with Windows.");
+
+        scope.ViewModel.StartWithWindows = true;
+        Assert.IsTrue(scope.ViewModel.CanChooseStartupWindow);
+    }
+
+    [TestMethod]
+    public void WindowsOwningStartupDisablesBothStartupChoices()
+    {
+        using var scope = CreateViewModel();
+        scope.ViewModel.StartWithWindows = true;
+
+        scope.ViewModel.CanControlStartup = false;
+
+        Assert.IsFalse(scope.ViewModel.CanChooseStartupWindow);
+        StringAssert.Contains(scope.ViewModel.StartupHint, "Settings");
+    }
+
     private static Scope CreateViewModel()
     {
         var root = TestPaths.CreateScratchDirectory();

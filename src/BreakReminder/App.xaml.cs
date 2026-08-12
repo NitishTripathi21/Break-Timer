@@ -63,7 +63,12 @@ public partial class App : System.Windows.Application
         _captureProtection = new CaptureProtectionService(settings.CaptureProtectionEnabled || settings.PresentationPrivacyMode, _log);
         _display = new DisplayService();
         _startup = new StartupService(_log);
-        _mainViewModel = new MainViewModel(_timer, settings);
+        _mainViewModel = new MainViewModel(_timer, settings)
+        {
+            // A packaged build cannot write the Run key, so the switches are
+            // shown disabled rather than silently doing nothing.
+            CanControlStartup = _startup.IsSupported
+        };
         _mainViewModel.SettingsUpdated += SaveSettingsAndApply;
         _mainViewModel.PrivacyModeChanged += OnPrivacyModeChanged;
         _mainViewModel.StartupSettingChanged += OnStartupSettingChanged;
