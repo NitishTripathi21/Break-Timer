@@ -72,7 +72,13 @@ public partial class App : System.Windows.Application
         _settingsWindow = new SettingsWindow(_mainViewModel, _captureProtection);
         _breakViewModel = new BreakViewModel(_timer);
         _breakWindow = new BreakWindow(_breakViewModel, _captureProtection, _display);
-        _statusWindow = new StatusWindow(_captureProtection, _display);
+        // Evaluated each time the toast checks its position, so it sits clear of
+        // the break card only while that card is actually up, and drops back to
+        // the corner once it goes.
+        _statusWindow = new StatusWindow(
+            _captureProtection,
+            _display,
+            () => _breakWindow?.IsShowingBreak is true ? _breakWindow : null);
         foreach (var screen in Forms.Screen.AllScreens)
             _confettiWindows.Add(new ConfettiOverlayWindow(_captureProtection));
 
@@ -281,7 +287,7 @@ public partial class App : System.Windows.Application
     // the notification corner so it still reads as coming from the tray icon.
     private void ShowStatus(string message)
     {
-        _statusWindow?.ShowMessage(message, _breakWindow);
+        _statusWindow?.ShowMessage(message);
     }
 
     private void SaveRuntimeState()

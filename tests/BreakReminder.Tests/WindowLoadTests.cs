@@ -46,13 +46,13 @@ public sealed class WindowLoadTests
                     new MainWindow(mainViewModel, capture, () => { }, () => { }),
                     new SettingsWindow(mainViewModel, capture),
                     new BreakWindow(breakViewModel, capture, display),
-                    new StatusWindow(capture, display),
+                    new StatusWindow(capture, display, () => null),
                     new ConfettiOverlayWindow(capture)
                 };
 
-                RenderProof(windows[0], 392, 536, "main");
-                RenderProof(windows[1], 392, 642, "settings");
-                RenderProof(windows[2], 376, 292, "break");
+                RenderProof(windows[0], "main");
+                RenderProof(windows[1], "settings");
+                RenderProof(windows[2], "break");
 
                 foreach (var window in windows) window.Close();
             }
@@ -82,11 +82,16 @@ public sealed class WindowLoadTests
     /// whatever happens to be in front. Off by default; set
     /// BREAKREMINDER_RENDER_DIR to a folder to collect the images.
     /// </summary>
-    private static void RenderProof(Window window, int width, int height, string name)
+    private static void RenderProof(Window window, string name)
     {
         var directory = Environment.GetEnvironmentVariable("BREAKREMINDER_RENDER_DIR");
         if (string.IsNullOrWhiteSpace(directory) || !Directory.Exists(directory)) return;
         if (window.Content is not FrameworkElement root) return;
+
+        // Taken from the window rather than passed in, so resizing a window in
+        // XAML cannot leave these renders quietly mismatched.
+        var width = (int)window.Width;
+        var height = double.IsNaN(window.Height) ? 200 : (int)window.Height;
         var size = new Size(width, height);
         root.Measure(size);
         root.Arrange(new Rect(size));

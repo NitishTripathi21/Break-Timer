@@ -72,10 +72,16 @@
     <SolidColorBrush x:Key="FieldFillBrush" Color="#D6FFFFFF" />
     <SolidColorBrush x:Key="TrackBrush" Color="#1A0B1215" />
 
-    <DropShadowEffect x:Key="PanelShadow" BlurRadius="34" ShadowDepth="10"
-                      Direction="270" Opacity="0.20" Color="#0B1215" />
-    <DropShadowEffect x:Key="LiftShadow" BlurRadius="18" ShadowDepth="4"
-                      Direction="270" Opacity="0.16" Color="#0B1215" />
+    <!--
+        Kept small enough to fit inside the window margin. A wide blur needs
+        roughly its radius plus its depth in transparent space around the panel,
+        and anything beyond that is clipped by the window edge, which looks worse
+        than no shadow at all.
+    -->
+    <DropShadowEffect x:Key="PanelShadow" BlurRadius="9" ShadowDepth="2"
+                      Direction="270" Opacity="0.11" Color="#0B1215" />
+    <DropShadowEffect x:Key="LiftShadow" BlurRadius="5" ShadowDepth="1"
+                      Direction="270" Opacity="0.10" Color="#0B1215" />
 
     <!--
         Everything eases the same way. Apple's motion reads as physical because

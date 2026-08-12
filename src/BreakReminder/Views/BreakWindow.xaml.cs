@@ -30,6 +30,12 @@ public partial class BreakWindow : Window
         };
     }
 
+    /// <summary>
+    /// True while the break card is on screen and not already fading out. The
+    /// status toast uses this to decide whether it has to sit clear of it.
+    /// </summary>
+    public bool IsShowingBreak => IsVisible && !_closing;
+
     public void ShowBreak()
     {
         _closing = false;
@@ -37,8 +43,27 @@ public partial class BreakWindow : Window
         Show();
         UpdateLayout();
         _display.PositionBottomRight(this);
+        RaiseToFront();
         var animation = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(220));
         BeginAnimation(OpacityProperty, animation);
+    }
+
+    /// <summary>
+    /// Lifts the card above the other windows as it appears, then drops the
+    /// always-on-top flag again straight away. A break you never see is no
+    /// reminder at all, but pinning the card over everything for its whole
+    /// duration is its own annoyance.
+    /// </summary>
+    private void RaiseToFront()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero) return;
+
+        // NOACTIVATE keeps the caret where it is; this must never interrupt
+        // whatever the user is typing.
+        const uint flags = User32.SWP_NOMOVE | User32.SWP_NOSIZE | User32.SWP_NOACTIVATE;
+        User32.SetWindowPos(handle, User32.HWND_TOPMOST, 0, 0, 0, 0, flags);
+        User32.SetWindowPos(handle, User32.HWND_NOTOPMOST, 0, 0, 0, 0, flags);
     }
 
     private void OnHeaderMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
