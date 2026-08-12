@@ -22,16 +22,9 @@ public sealed class WindowLoadTests
     [TestMethod]
     public void EveryWindowLoadsAgainstTheApplicationResources()
     {
-        Exception? failure = null;
-
-        var thread = new Thread(() =>
+        WpfHost.Run(() =>
         {
-            App? app = null;
-            try
             {
-                app = new App();
-                app.InitializeComponent();
-
                 var log = new LoggingService(TestPaths.CreateScratchDirectory());
                 var settings = new AppSettings();
                 var capture = new CaptureProtectionService(false, log);
@@ -56,23 +49,7 @@ public sealed class WindowLoadTests
 
                 foreach (var window in windows) window.Close();
             }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-            finally
-            {
-                // Releases Application.Current so the rest of the assembly runs
-                // without a dispatcher that nothing is pumping.
-                try { app?.Shutdown(); } catch { /* nothing was started */ }
-            }
         });
-
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-
-        Assert.IsNull(failure, $"A window failed to load: {failure}");
     }
 
     /// <summary>

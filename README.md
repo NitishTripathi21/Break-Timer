@@ -1,34 +1,39 @@
 # Break Reminder
 
-Windows tray application that alternates configurable work and break intervals.
+A Windows tray application that alternates configurable work and break periods, so you actually get up from your desk. Built after months of long days left me with back trouble.
 
-## Build and run
+Published on the Microsoft Store as **Break Timer!**
 
-```powershell
-dotnet build .\src\BreakReminder\BreakReminder.csproj
-dotnet run --project .\src\BreakReminder\BreakReminder.csproj
+## What it does
+
+Alternates a work period and a break period until you stop it. Both intervals are just numbers, so the same app serves as a posture reminder, a Pomodoro timer, an eye-strain nudge or a drink-water prompt.
+
+- **Counts the time you are actually working.** Active-use mode pauses the countdown once you stop touching the keyboard and mouse. It keeps counting while Windows is locked, because you are often still at your desk. It stops entirely while the machine sleeps.
+- **Stays out of screen shares.** Every window is excluded from screen capture by default, so a timer never appears mid-presentation. Presentation privacy mode hides the tray icon too, toggled with `Ctrl+Alt+Shift+B`.
+- **Never steals focus.** The break card appears in the corner without taking your caret.
+- **No network, no account, no telemetry.** Settings and timer state live in `%LocalAppData%\BreakReminder` and nowhere else. See [PRIVACY.md](PRIVACY.md).
+
+Per-user install, no administrator rights. Windows 10 version 2004 or later, 64-bit.
+
+## Build
+
+```
+build
 ```
 
-Run focused tests:
+That runs the tests and produces both packages. See [BUILD.md](BUILD.md) for targets, the Store submission details, and the known gaps.
 
-```powershell
-dotnet test .\tests\BreakReminder.Tests\BreakReminder.Tests.csproj
-```
+## Layout
 
-The application stores settings, runtime checkpoints, and logs under `%LocalAppData%\BreakReminder`. It has no network or account dependency.
+| Path | |
+|---|---|
+| `src\BreakReminder\` | The app. `Services\RoutineTimerService.cs` is the core. |
+| `tests\BreakReminder.Tests\` | 32 tests, including window-load and render checks |
+| `Packaging\` | Installer and MSIX scripts |
+| `Store\` | Listing text and screenshots |
+| `Signing\` | Self-signed certificate — see the caveat in `Signing\README.md` |
+| `Images\` | Source artwork the app assets are derived from |
 
-## Packaging
+## Download
 
-Build the self-contained, no-admin per-user installer:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Packaging\Build-Installer.ps1
-```
-
-The installer is written to `artifacts\installer\BreakReminderSetup.exe`. Double-click it to install to `%LocalAppData%\Programs\BreakReminder`; it creates a Start Menu shortcut, an uninstall entry, and launches the app. The installer is unsigned, so Windows SmartScreen may display a warning for development builds. `Build-IExpressInstaller.ps1` remains as a compatibility wrapper for the old command name.
-
-MSIX packaging requires the Windows SDK `MakeAppx.exe`; see [Packaging/README.md](Packaging/README.md).
-
-## Artwork
-
-`Images/GPH.png` is the unchanged source artwork sheet. `tools/ExtractArtwork.ps1` derives the tray icons and reusable transparent artwork crops used by the app.
+Installers are published in [Break-Reminder-Releases](https://github.com/NitishTripathi21/Break-Reminder-Releases).
