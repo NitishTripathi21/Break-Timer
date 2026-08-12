@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Identity Name, Publisher and PublisherDisplayName below are placeholders. The
-  Store assigns the real values, shown in Partner Center under Product identity,
-  and the package is rejected unless they match exactly. package.ps1 patches
-  them in at build time from its parameters, so this file is never edited for a
-  submission.
+  Identity Name, Publisher and PublisherDisplayName are assigned by the Store
+  and shown in Partner Center under Product identity. The package is rejected
+  unless they match exactly, so the values below are the real ones for
+  Store ID 9NLBJ8LQDWR0. package.ps1 can override any of them for a different
+  product without this file being edited.
 -->
 <Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
          xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -12,7 +12,7 @@
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          IgnorableNamespaces="uap rescap desktop">
 
-  <Identity Name="BreakReminder" Publisher="CN=Break Reminder" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="Nitsys.BreakTimer" Publisher="CN=5FD74AF0-8EB8-452A-89C2-B52E103DEBCE" Version="1.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>Break Reminder</DisplayName>

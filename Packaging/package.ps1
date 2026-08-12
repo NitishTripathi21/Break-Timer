@@ -152,15 +152,20 @@ if ($AppDisplayName) {
 $manifest.Package.Identity.Version = $PackageVersion
 $manifest.Save((Join-Path $stage 'AppxManifest.xml'))
 
-# Partner Center reports these one at a time, so all three are checked here
-# rather than letting an upload fail, get fixed, and fail again on the next one.
-$missing = @()
-if (-not $IdentityName) { $missing += "Identity/Name (currently '$($manifest.Package.Identity.Name)')" }
-if (-not $Publisher) { $missing += "Identity/Publisher (currently '$($manifest.Package.Identity.Publisher)')" }
-if ($missing) {
-    Write-Warning "Placeholder identity in this package; Partner Center will reject it:`n  $($missing -join "`n  ")"
-    Write-Warning 'Take the real values from Partner Center, Product identity, and pass -IdentityName and -Publisher.'
+# Checks the values that end up in the package rather than whether a parameter
+# was passed, so a wrong default is caught just as readily as a missing one.
+# Partner Center reports these one at a time, and each round trip is an upload
+# of 75 MB.
+$identity = $manifest.Package.Identity
+if ($identity.Publisher -notmatch '^CN=[0-9A-Fa-f]{8}-([0-9A-Fa-f]{4}-){3}[0-9A-Fa-f]{12}$') {
+    Write-Warning "Identity/Publisher is '$($identity.Publisher)'. The Store expects the publisher ID from Product identity, in the form CN=<guid>, not a company name."
 }
+if ($identity.Name -notmatch '\.') {
+    Write-Warning "Identity/Name is '$($identity.Name)'. Store identity names are normally <publisher>.<product>."
+}
+
+Write-Host "Identity: $($identity.Name) / $($identity.Publisher)"
+Write-Host "Display name: $($manifest.Package.Properties.DisplayName) (must be a name reserved for the product)"
 
 & $makeAppx pack /d $stage /p $package /o
 if ($LASTEXITCODE -ne 0) { throw 'MakeAppx packaging failed.' }
