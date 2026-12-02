@@ -25,7 +25,7 @@ param(
     [string]$Publisher,
     [string]$PublisherDisplayName,
     [string]$AppDisplayName,
-    [string]$PackageVersion = '1.0.0.0',
+    [string]$PackageVersion = '1.0.1.0',
     [string]$CertificateThumbprint,
     [string]$SignCertificate,
     [string]$SignPassword
@@ -125,6 +125,13 @@ function New-TileAssets {
 $makeAppx = Find-SdkTool -Name 'makeappx.exe'
 Write-Host "Using $makeAppx"
 
+# Verify generated cleanup targets before removing previous build output.
+foreach ($target in @($stage, $publish, $package)) {
+    $resolved = [IO.Path]::GetFullPath($target)
+    if (-not $resolved.StartsWith([IO.Path]::GetFullPath($output) + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Build cleanup target is outside the MSIX output directory."
+    }
+}
 Remove-Item -LiteralPath $stage, $publish, $package -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force -Path $stage, $publish | Out-Null
 

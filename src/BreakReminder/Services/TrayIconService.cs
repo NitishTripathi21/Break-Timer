@@ -57,7 +57,7 @@ public sealed class TrayIconService : IDisposable
         _workIcon = LoadIcon("/BreakReminder;component/Assets/TrayWork.ico");
         _breakIcon = LoadIcon("/BreakReminder;component/Assets/TrayBreak.ico");
         _pausedIcon = LoadIcon("/BreakReminder;component/Assets/TrayPaused.ico");
-        _notifyIcon = new NotifyIcon { Visible = true, Text = "Break Reminder", Icon = _workIcon };
+        _notifyIcon = new NotifyIcon { Visible = true, Text = "Break Timer!", Icon = _workIcon };
         _notifyIcon.MouseClick += OnMouseClick;
         BuildMenu();
     }
@@ -112,7 +112,7 @@ public sealed class TrayIconService : IDisposable
     private void BuildMenu()
     {
         var menu = new ContextMenuStrip();
-        _stateItem = new ToolStripMenuItem("Break Reminder") { Enabled = false };
+        _stateItem = new ToolStripMenuItem("Break Timer!") { Enabled = false };
         menu.Items.Add(_stateItem);
         menu.Items.Add(new ToolStripSeparator());
         AddMenuItem(menu, "Open", _open);
@@ -149,8 +149,8 @@ public sealed class TrayIconService : IDisposable
         var status = snapshot.Status is TimerStatus.Paused ? "Paused" : phase;
         var remaining = snapshot.Remaining.ToString(@"mm\:ss");
         return snapshot.Status is TimerStatus.Stopped
-            ? "Break Reminder · Stopped"
-            : $"Break Reminder · {status} · {remaining} remaining";
+            ? "Break Timer! · Stopped"
+            : $"Break Timer! · {status} · {remaining} remaining";
     }
 
     private static Icon LoadIcon(string resourcePath)

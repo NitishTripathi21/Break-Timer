@@ -1,8 +1,8 @@
-# Privacy Policy — Break Reminder
+# Privacy Policy — Break Timer!
 
-Last updated: 7 August 2026
+Last updated: 28 November 2026
 
-**Summary: Break Reminder does not collect, transmit, or share any personal data. It has no network functionality whatsoever.**
+**Summary: Break Timer! does not collect, transmit, or share personal data with us. The timer works offline. An optional rating link opens Microsoft Store.**
 
 ## Information we collect
 
@@ -15,12 +15,13 @@ Break Reminder saves the following to `%LocalAppData%\BreakReminder` on your own
 - **Your settings** — work and break lengths, timing mode, idle threshold, sound, confetti, reduce motion, privacy and startup preferences.
 - **Your current timer state** — the phase and remaining time, so a routine can resume if the app restarts.
 - **A local diagnostic log** recording application errors.
+- **Rating reminder preferences** — a completed-break count capped at five, up to three dates on which you completed breaks, the next reminder date, and whether you dismissed reminders. These stay on your device.
 
 This information never leaves your device. It is not transmitted to us or to any third party. We have no access to it.
 
 ## Network use
 
-Break Reminder makes no network connections. It does not contact any server, including ours, and functions entirely offline.
+The timer makes no network connections and works offline. If you choose to rate the app, it opens the app's review page in Microsoft Store. Microsoft Store may use the internet and your Microsoft account under Microsoft's privacy policy. Break Timer! does not receive your rating, review, or account details.
 
 ## Third parties
 

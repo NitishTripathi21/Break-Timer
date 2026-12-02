@@ -8,6 +8,30 @@ namespace BreakReminder.Tests;
 public sealed class RoutineTimerServiceTests
 {
     [TestMethod]
+    public void OnlyElapsedBreaksCountForRatingNotSkippedOrRestoredPhases()
+    {
+        var clock = new FakeClock();
+        using var timer = CreateTimer(clock, new FakeActivity { Active = true });
+        var completed = 0;
+        timer.BreakCompleted += () => completed++;
+        timer.Start();
+        timer.TakeBreakNow();
+        timer.IgnoreBreak();
+        timer.Stop();
+        timer.Restore(new PersistedRoutineState
+        {
+            Phase = RoutinePhase.Break, Status = TimerStatus.Running,
+            RemainingSeconds = 5, SavedAtUtc = clock.UtcNow.AddMinutes(-5)
+        });
+        Assert.AreEqual(0, completed);
+        timer.TakeBreakNow();
+        clock.Advance(TimeSpan.FromMinutes(2));
+        timer.Tick();
+        timer.Tick();
+        Assert.AreEqual(1, completed);
+    }
+
+    [TestMethod]
     public void WorkAndBreakTransitionsRepeat()
     {
         var clock = new FakeClock();

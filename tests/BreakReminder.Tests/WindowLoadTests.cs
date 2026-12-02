@@ -40,12 +40,14 @@ public sealed class WindowLoadTests
                     new SettingsWindow(mainViewModel, capture),
                     new BreakWindow(breakViewModel, capture, display),
                     new StatusWindow(capture, display, () => null),
-                    new ConfettiOverlayWindow(capture)
+                    new ConfettiOverlayWindow(capture),
+                    new RatingPromptWindow()
                 };
 
                 RenderProof(windows[0], "main");
                 RenderProof(windows[1], "settings");
                 RenderProof(windows[2], "break");
+                RenderProof(windows[5], "rating");
 
                 foreach (var window in windows) window.Close();
             }
@@ -68,7 +70,8 @@ public sealed class WindowLoadTests
         // Taken from the window rather than passed in, so resizing a window in
         // XAML cannot leave these renders quietly mismatched.
         var width = (int)window.Width;
-        var height = double.IsNaN(window.Height) ? 200 : (int)window.Height;
+        root.Measure(new Size(width, double.IsNaN(window.Height) ? double.PositiveInfinity : window.Height));
+        var height = double.IsNaN(window.Height) ? (int)Math.Ceiling(root.DesiredSize.Height) : (int)window.Height;
         var size = new Size(width, height);
         root.Measure(size);
         root.Arrange(new Rect(size));

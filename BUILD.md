@@ -116,7 +116,7 @@ Installing over an existing copy is a supported upgrade returning 0. No reboot i
 
 ## Known gaps
 
-- **The app calls itself "Break Reminder"; the Store listing is "Break Timer!".** The window title, tray tooltip, toasts, executable name and uninstall entry all still say Break Reminder. Either rename the app throughout, or reserve "Break Reminder" as a second product name and use it as the manifest `DisplayName`.
+- **Store version 1.0.1.0 uses Break Timer! in visible app branding.** Internal executable, namespace and settings-folder names remain BreakReminder for compatibility. The separate legacy installer is not part of this Store update.
 - **The certificate is self-signed**, so the EXE installer trips SmartScreen and could not be used for a Store EXE submission.
 - **Start with Windows is disabled in the packaged build.** A packaged app's registry writes are redirected, so the Run key would appear to work and do nothing at sign-in. The manifest declares a `startupTask` instead and the app shows the switch disabled, pointing at Settings, Apps, Startup. Enabling it from inside the app would need the WinRT `StartupTask` API, which means retargeting to `net10.0-windows10.0.19041.0`.
 - **No CI.** Tests run locally only.

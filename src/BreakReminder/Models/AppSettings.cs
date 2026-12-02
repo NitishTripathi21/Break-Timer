@@ -19,13 +19,24 @@ public sealed class AppSettings
     public bool ReduceMotion { get; set; }
     public bool CaptureProtectionEnabled { get; set; } = true;
     public bool PresentationPrivacyMode { get; set; }
+    public int CompletedBreaksForRating { get; set; }
+    public List<DateOnly> RatingUseDates { get; set; } = [];
+    public DateTimeOffset? NextRatingPromptUtc { get; set; }
+    public bool RatingPromptDismissed { get; set; }
 
-    public AppSettings Clone() => (AppSettings)MemberwiseClone();
+    public AppSettings Clone()
+    {
+        var copy = (AppSettings)MemberwiseClone();
+        copy.RatingUseDates = [.. RatingUseDates];
+        return copy;
+    }
 
     public void Normalize()
     {
         WorkMinutes = Math.Clamp(WorkMinutes, 1, 480);
         BreakMinutes = Math.Clamp(BreakMinutes, 1, 120);
         IdleThresholdMinutes = Math.Clamp(IdleThresholdMinutes, 1, 60);
+        CompletedBreaksForRating = Math.Clamp(CompletedBreaksForRating, 0, 5);
+        RatingUseDates = (RatingUseDates ?? []).Distinct().Take(3).ToList();
     }
 }

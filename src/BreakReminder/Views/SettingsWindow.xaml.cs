@@ -8,6 +8,7 @@ namespace BreakReminder.Views;
 public partial class SettingsWindow : Window
 {
     private bool _allowClose;
+    public event Action? RateRequested;
 
     public SettingsWindow(
         MainViewModel viewModel,
@@ -60,6 +61,7 @@ public partial class SettingsWindow : Window
     }
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => Hide();
+    private void RateButton_Click(object sender, RoutedEventArgs e) => RateRequested?.Invoke();
 
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {

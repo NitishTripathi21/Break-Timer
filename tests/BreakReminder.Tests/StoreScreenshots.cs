@@ -66,7 +66,7 @@ public sealed class StoreScreenshots
 
         using var workingViewModel = new MainViewModel(working.Timer, working.Settings);
         using var breakViewModel = new BreakViewModel(resting.Timer);
-        using var settingsViewModel = new MainViewModel(configured.Timer, configured.Settings);
+        using var settingsViewModel = new MainViewModel(configured.Timer, configured.Settings) { CanControlStartup = false };
         workingViewModel.Refresh();
 
         var mainWindow = new MainWindow(workingViewModel, capture, () => { }, () => { });
@@ -75,7 +75,13 @@ public sealed class StoreScreenshots
 
         Save(directory, "01-timer.png", mainWindow, "Work and break periods, on your schedule");
         Save(directory, "02-break.png", breakWindow, "A gentle nudge when it is time to stand up");
-        Save(directory, "03-settings.png", settingsWindow, "Quiet by design, and nothing leaves your PC");
+        Save(directory, "03-settings.png", settingsWindow, "Your timing, notification and privacy preferences");
+        var pomodoro = new Pose(log, new AppSettings { WorkMinutes = 25, BreakMinutes = 5 });
+        using var pomodoroViewModel = new MainViewModel(pomodoro.Timer, pomodoro.Settings);
+        var pomodoroWindow = new MainWindow(pomodoroViewModel, capture, () => { }, () => { });
+        Save(directory, "04-pomodoro.png", pomodoroWindow, "A 25-minute focus session, then a 5-minute break");
+        pomodoroWindow.Close();
+        pomodoro.Timer.Dispose();
         SaveStoreLogo(directory);
 
         foreach (var window in new Window[] { mainWindow, breakWindow, settingsWindow }) window.Close();

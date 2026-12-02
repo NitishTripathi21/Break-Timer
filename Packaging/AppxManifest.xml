@@ -12,7 +12,7 @@
          xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
          IgnorableNamespaces="uap rescap desktop">
 
-  <Identity Name="Nitsys.BreakTimer" Publisher="CN=5FD74AF0-8EB8-452A-89C2-B52E103DEBCE" Version="1.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="Nitsys.BreakTimer" Publisher="CN=5FD74AF0-8EB8-452A-89C2-B52E103DEBCE" Version="1.0.1.0" ProcessorArchitecture="x64" />
 
   <Properties>
     <!-- Must be a name reserved for the product in Partner Center, exactly as
@@ -70,7 +70,7 @@
           the app, or from Settings > Apps > Startup.
         -->
         <desktop:Extension Category="windows.startupTask" Executable="BreakReminder.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop:StartupTask TaskId="BreakReminderStartup" Enabled="false" DisplayName="Break Reminder" />
+          <desktop:StartupTask TaskId="BreakReminderStartup" Enabled="false" DisplayName="Break Timer!" />
         </desktop:Extension>
       </Extensions>
     </Application>

@@ -37,6 +37,7 @@ public sealed class RoutineTimerService : IDisposable
     public event Action<RoutineSnapshot>? StateChanged;
     public event Action<RoutinePhase>? PhaseChanged;
     public event Action? BreakSkipped;
+    public event Action? BreakCompleted;
     public event Action<string>? MessageRaised;
 
     public RoutineSnapshot Snapshot
@@ -238,6 +239,7 @@ public sealed class RoutineTimerService : IDisposable
     public void Tick()
     {
         RoutinePhase? phaseChanged = null;
+        var breakCompleted = false;
         RoutineSnapshot snapshot;
         lock (_gate)
         {
@@ -269,10 +271,12 @@ public sealed class RoutineTimerService : IDisposable
                 _phase = RoutinePhase.Work;
                 StartDeadlineLocked(TimeSpan.FromMinutes(_settings.WorkMinutes));
                 phaseChanged = RoutinePhase.Work;
+                breakCompleted = true;
                 snapshot = CreateSnapshotLocked(now);
             }
         }
 
+        if (breakCompleted) BreakCompleted?.Invoke();
         Raise(snapshot, phaseChanged);
     }
 

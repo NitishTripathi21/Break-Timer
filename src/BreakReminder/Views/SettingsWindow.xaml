@@ -80,7 +80,7 @@
                             </Grid>
                             <Rectangle Style="{StaticResource Separator}" />
                             <Grid Height="46"
-                                  ToolTip="Opens the Break Reminder window when Windows signs in. Leave this off and it starts quietly in the notification area instead."
+                                  ToolTip="Opens the Break Timer! window when Windows signs in. Leave this off and it starts quietly in the notification area instead."
                                   ToolTipService.ShowDuration="60000" ToolTipService.ShowOnDisabled="True" Background="Transparent">
                                 <TextBlock Text="Open window on startup" Style="{StaticResource RowLabel}"
                                            IsEnabled="{Binding CanChooseStartupWindow}" />
@@ -129,7 +129,7 @@
                     <Border Style="{StaticResource GlassGroup}" Margin="0,0,0,4">
                         <StackPanel>
                             <Grid Height="46"
-                                  ToolTip="Keeps Break Reminder's windows out of screen shares and screenshots, so a timer never appears mid-presentation. Turn this off if you need to capture the app itself."
+                                  ToolTip="Keeps Break Timer!'s windows out of screen shares and screenshots, so a timer never appears mid-presentation. Turn this off if you need to capture the app itself."
                                   ToolTipService.ShowDuration="60000" Background="Transparent">
                                 <TextBlock Text="Hide in captures" Style="{StaticResource RowLabel}" />
                                 <CheckBox Style="{StaticResource GlassSwitch}" IsChecked="{Binding CaptureProtectionEnabled}" />
@@ -144,6 +144,9 @@
                         </StackPanel>
                     </Border>
 
+                    <Button Content="Rate in Microsoft Store" Style="{StaticResource PillButton}"
+                            Click="RateButton_Click" Margin="0,14,0,0"
+                            ToolTip="Opens Microsoft Store to leave an honest rating or review." />
                 </StackPanel>
             </ScrollViewer>
         </Grid>

@@ -28,6 +28,8 @@ public partial class App : System.Windows.Application
     private StartupService? _startup;
     private GlobalHotkeyService? _hotkey;
     private StatusWindow? _statusWindow;
+    private RatingPromptService? _ratingPrompt;
+    private bool _showingRatingPrompt;
     private readonly List<ConfettiOverlayWindow> _confettiWindows = [];
     private DispatcherTimer? _persistenceTimer;
     private bool _exiting;
@@ -57,6 +59,7 @@ public partial class App : System.Windows.Application
         _singleInstance.StartServer(() => Dispatcher.BeginInvoke(ShowMainWindow));
         _settingsService = new SettingsService(_log);
         var settings = _settingsService.Load();
+        _ratingPrompt = new RatingPromptService(settings);
         _runtimeStateService = new RuntimeStateService(_log);
         _activity = new WindowsActiveUserService();
         _timer = new RoutineTimerService(settings, _activity, _log);
@@ -75,6 +78,7 @@ public partial class App : System.Windows.Application
 
         _mainWindow = new MainWindow(_mainViewModel, _captureProtection, OnMainWindowHidden, ShowSettingsWindow);
         _settingsWindow = new SettingsWindow(_mainViewModel, _captureProtection);
+        _settingsWindow.RateRequested += OpenStoreReview;
         _breakViewModel = new BreakViewModel(_timer);
         _breakWindow = new BreakWindow(_breakViewModel, _captureProtection, _display);
         // Evaluated each time the toast checks its position, so it sits clear of
@@ -101,6 +105,7 @@ public partial class App : System.Windows.Application
 
         _timer.StateChanged += OnTimerStateChanged;
         _timer.PhaseChanged += OnPhaseChanged;
+        _timer.BreakCompleted += OnBreakCompleted;
         _timer.MessageRaised += message => RunOnUi(() => ShowStatus(message));
         _hotkey = new GlobalHotkeyService();
 
@@ -143,7 +148,62 @@ public partial class App : System.Windows.Application
                 _lastPersistedStatus = snapshot.Status;
                 SaveRuntimeState();
             }
+            if (_mainWindow?.IsActive is true && snapshot.Status is not TimerStatus.Running)
+                MaybeOfferRating();
         });
+    }
+
+    private void OnBreakCompleted() => RunOnUi(() =>
+    {
+        _ratingPrompt?.RecordCompletedBreak(DateTimeOffset.Now);
+        SaveRatingSettings();
+    });
+
+    private void SaveRatingSettings()
+    {
+        if (_mainViewModel is null || _settingsService is null) return;
+        try { _settingsService.Save(_mainViewModel.GetSettings()); }
+        catch (Exception ex) { _log?.Error("Unable to save rating preference", ex); }
+    }
+
+    private void MaybeOfferRating()
+    {
+        if (_exiting || _showingRatingPrompt || _mainWindow?.IsActive is not true ||
+            _mainViewModel?.PresentationPrivacyMode is true ||
+            _timer?.Snapshot.Status is TimerStatus.Running ||
+            _ratingPrompt?.ShouldOffer(DateTimeOffset.UtcNow) is not true) return;
+
+        _showingRatingPrompt = true;
+        try
+        {
+            // Persist the cooldown before showing UI, including dismissal via X or Escape.
+            _ratingPrompt.Defer(DateTimeOffset.UtcNow);
+            SaveRatingSettings();
+            var prompt = new RatingPromptWindow { Owner = _mainWindow };
+            _captureProtection?.Register(prompt);
+            prompt.ShowDialog();
+            if (prompt.Choice is RatingPromptChoice.Never) _ratingPrompt.Dismiss();
+            else if (prompt.Choice is RatingPromptChoice.Rate) OpenStoreReview();
+            SaveRatingSettings();
+        }
+        finally { _showingRatingPrompt = false; }
+    }
+
+    private void OpenStoreReview()
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                "ms-windows-store://review/?ProductId=9NLBJ8LQDWR0") { UseShellExecute = true });
+            // Opening the Store is not proof that a review was submitted.
+            _ratingPrompt?.Dismiss();
+            SaveRatingSettings();
+        }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+        {
+            _log?.Error("Unable to open Microsoft Store reviews", ex);
+            ShowStatus("Microsoft Store could not open. Please try again later from Settings.");
+        }
     }
 
     private void OnPhaseChanged(RoutinePhase phase)
@@ -250,7 +310,11 @@ public partial class App : System.Windows.Application
 
     private void ShowMainWindow()
     {
-        RunOnUi(() => _mainWindow?.ShowAndActivate());
+        RunOnUi(() =>
+        {
+            _mainWindow?.ShowAndActivate();
+            MaybeOfferRating();
+        });
     }
 
     private void OnMainWindowHidden()
@@ -258,7 +322,7 @@ public partial class App : System.Windows.Application
         _settingsWindow?.Hide();
         if (_firstCloseNoticeShown) return;
         _firstCloseNoticeShown = true;
-        ShowStatus("Break Reminder is still running in the notification area.");
+        ShowStatus("Break Timer! is still running in the notification area.");
     }
 
     // The settings window positions itself beside the main window, so the tray
@@ -311,6 +375,8 @@ public partial class App : System.Windows.Application
         SaveRuntimeState();
         _persistenceTimer?.Stop();
         _timer?.Stop();
+        if (_timer is not null) _timer.BreakCompleted -= OnBreakCompleted;
+        if (_settingsWindow is not null) _settingsWindow.RateRequested -= OpenStoreReview;
         foreach (var overlay in _confettiWindows) overlay.Stop();
         _breakWindow?.Close();
         _statusWindow?.Close();
